@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Satellite Orbital Locator</title>
+  <style>
+    :root,
+    [data-theme='dark'] {
+      --bg: #070b11;
+      --grid: rgba(148, 179, 214, 0.05);
+      --panel: #0d141f;
+      --panel-2: #121c2b;
+      --map-bg: #09101a;
+      --land: rgba(148, 179, 214, 0.12);
+      --border: rgba(148, 179, 214, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.44);
+      --ink: #e6f1ff;
+      --muted: #7a93b2;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.15);
+      --teal: #2dd4bf;
+      --warn: #f59e0b;
+      --ok: #34d399;
+      --mono: 'JetBrains Mono', 'SFMono-Regular', ui-monospace, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    }
+
+    [data-theme='light'] {
+      --bg: #f2f5f9;
+      --grid: rgba(15, 23, 42, 0.045);
+      --panel: #ffffff;
+      --panel-2: #eaf0f6;
+      --map-bg: #f8fafc;
+      --land: rgba(15, 23, 42, 0.08);
+      --border: rgba(15, 23, 42, 0.13);
+      --border-strong: rgba(2, 132, 199, 0.45);
+      --ink: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --teal: #0d9488;
+      --warn: #d97706;
+      --ok: #059669;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--ink);
+      font-family: var(--sans);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      min-height: 100vh;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 14px 16px;
+      gap: 12px;
+    }
+
+    .topbar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-title { font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; }
+    .brand-sub { font-family: var(--mono); font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+    .btn[aria-pressed='true'] {
+      background: var(--accent-soft);
+      border-color: var(--border-strong);
+      color: var(--accent);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      gap: 12px;
+      min-height: 0;
+    }
+    @media (max-width: 920px) { .workspace { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .panel-head {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    .map-stage {
+      flex: 1;
+      background: var(--map-bg);
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 430px;
+    }
+
+    .orbit-svg { width: 100%; height: 100%; max-height: 580px; display: block; }
+    .sat-hit { cursor: pointer; }
+
+    .footprint-ring {
+      animation: fp-pulse 2.8s ease-in-out infinite;
+    }
+
+    @keyframes fp-pulse {
+      0%, 100% { stroke-opacity: 0.75; }
+      50% { stroke-opacity: 0.25; }
+    }
+
+    [data-paused='true'] .footprint-ring {
+      animation-play-state: paused !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .footprint-ring { animation: none !important; }
+    }
+
+    .insp { padding: 12px; display: flex; flex-direction: column; gap: 12px; overflow: auto; }
+    .card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .kv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .kv { background: var(--panel); border: 1px solid var(--border); padding: 7px 9px; }
+    .kv-k { font-family: var(--mono); font-size: 9.5px; color: var(--muted); }
+    .kv-v { font-family: var(--mono); font-size: 12.5px; font-weight: 700; margin-top: 2px; }
+
+    .roster { display: flex; flex-direction: column; gap: 6px; }
+    .row {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--ink);
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .row[aria-selected='true'] {
+      border-color: var(--border-strong);
+      background: var(--accent-soft);
+    }
+    .action-btn {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 8px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <div class="brand-title">ORBIT-NET // SATELLITE ORBITAL LOCATOR</div>
+        <div class="brand-sub" id="orb-sub">GROUND STATION: GS-SEOUL (37.5°N, 127.0°E) · 4 SATELLITES IN CONSTELLATION</div>
+      </div>
+      <div class="controls">
+        <button type="button" class="btn" id="toggle-fp" aria-pressed="true">FOOTPRINT</button>
+        <button type="button" class="btn" id="toggle-tracks" aria-pressed="true">GROUND TRACKS</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="panel">
+        <div class="panel-head">
+          <span>EQUIRECTANGULAR PROJECTION · WGS-84</span>
+          <span id="sat-coords">LAT +34.2° · LON +126.4°</span>
+        </div>
+        <div class="map-stage">
+          <svg class="orbit-svg" viewBox="0 0 900 450" aria-label="위성 궤도 지도">
+            <g id="latlon-grid"></g>
+            <!-- Stylized low-poly continents -->
+            <g fill="var(--land)" stroke="var(--border)" stroke-width="1">
+              <polygon points="85,95 215,75 260,150 220,210 140,215 95,165" />
+              <polygon points="215,245 290,260 270,385 225,365 205,295" />
+              <polygon points="410,75 565,70 695,95 750,155 685,220 570,215 475,180 405,140" />
+              <polygon points="435,205 525,215 535,335 470,360 420,275" />
+              <polygon points="690,285 785,295 790,365 715,375 680,330" />
+            </g>
+            <!-- Ground station GS-SEOUL -->
+            <g transform="translate(712, 136)">
+              <rect x="-4" y="-4" width="8" height="8" fill="none" stroke="var(--ok)" stroke-width="1.5" />
+              <text x="8" y="4" fill="var(--ok)" font-family="var(--mono)" font-size="10">GS-SEOUL</text>
+            </g>
+            <g id="tracks-layer"></g>
+            <g id="fp-layer"></g>
+            <g id="sats-layer"></g>
+          </svg>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="panel-head">
+          <span>ORBITAL TELEMETRY</span>
+          <span id="lock-tag" style="color:var(--ok)">TRACKING</span>
+        </div>
+        <div class="insp">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong id="sat-name" style="font-size:15px;">LEO-04</strong>
+              <span id="sat-band" style="font-family:var(--mono);font-size:10.5px;color:var(--accent)">KA-BAND</span>
+            </div>
+            <div class="kv-grid">
+              <div class="kv"><div class="kv-k">ALTITUDE</div><div class="kv-v" id="k-alt">548 km</div></div>
+              <div class="kv"><div class="kv-k">VELOCITY</div><div class="kv-v" id="k-vel">7.58 km/s</div></div>
+              <div class="kv"><div class="kv-k">INCLINATION</div><div class="kv-v" id="k-inc">53.2°</div></div>
+              <div class="kv"><div class="kv-k">DOWNLINK</div><div class="kv-v" id="k-snr">41.6 dB</div></div>
+            </div>
+            <button type="button" class="action-btn" id="handoff-btn">ACQUIRE DOWNLINK LOCK</button>
+          </div>
+          <div class="roster" id="sat-roster"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const params = new URLSearchParams(location.search);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let motionPlaying = params.get('motion') ? params.get('motion') !== 'pause' : !reducedMotion;
+
+    function applyTheme(t) {
+      document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
+    }
+    if (params.get('theme')) applyTheme(params.get('theme'));
+
+    function svgEl(tag, attrs) {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+      return el;
+    }
+
+    // Build lat/lon grid
+    const gridG = document.getElementById('latlon-grid');
+    for (let x = 0; x <= 900; x += 75) {
+      gridG.appendChild(svgEl('line', { x1: x, y1: 0, x2: x, y2: 450, stroke: 'var(--border)', 'stroke-width': x === 450 ? 1.2 : 0.7 }));
+    }
+    for (let y = 0; y <= 450; y += 75) {
+      gridG.appendChild(svgEl('line', { x1: 0, y1: y, x2: 900, y2: y, stroke: 'var(--border)', 'stroke-width': y === 225 ? 1.2 : 0.7 }));
+    }
+
+    const SATS = [
+      { id: 'LEO-04', band: 'KA-BAND', alt: 548, vel: 7.58, inc: 53.2, snr: 41.6, amp: 120, phase: 0.4, x: 640, speed: 3.4, fp: 58, color: 'var(--accent)' },
+      { id: 'MEO-11', band: 'KU-BAND', alt: 8062, vel: 4.92, inc: 45.0, snr: 36.4, amp: 95, phase: 2.1, x: 310, speed: 2.0, fp: 88, color: 'var(--teal)' },
+      { id: 'POLAR-7', band: 'X-BAND', alt: 780, vel: 7.46, inc: 98.1, snr: 39.2, amp: 175, phase: 4.0, x: 480, speed: 2.8, fp: 64, color: 'var(--warn)' },
+      { id: 'GEO-02', band: 'S-BAND', alt: 35786, vel: 3.07, inc: 0.4, snr: 33.8, amp: 10, phase: 0.0, x: 730, speed: 0.25, fp: 112, color: 'var(--ok)' },
+    ];
+
+    let selectedId = 'LEO-04';
+    let showFp = true;
+    let showTracks = true;
+    let liveTimer = 0;
+
+    function satY(sat, x) {
+      return 225 - Math.sin((x / 900) * Math.PI * 2 + sat.phase) * sat.amp;
+    }
+
+    function render() {
+      const tracksG = document.getElementById('tracks-layer');
+      const fpG = document.getElementById('fp-layer');
+      const satsG = document.getElementById('sats-layer');
+      tracksG.innerHTML = '';
+      fpG.innerHTML = '';
+      satsG.innerHTML = '';
+
+      SATS.forEach((sat) => {
+        const isSel = sat.id === selectedId;
+        if (showTracks) {
+          let d = '';
+          for (let x = 0; x <= 900; x += 15) {
+            const y = satY(sat, x);
+            d += `${x === 0 ? 'M' : 'L'} ${x} ${y.toFixed(1)} `;
+          }
+          tracksG.appendChild(svgEl('path', {
+            d, fill: 'none', stroke: sat.color,
+            'stroke-width': isSel ? 1.8 : 1,
+            'stroke-dasharray': isSel ? 'none' : '5 5',
+            opacity: isSel ? 0.85 : 0.32,
+          }));
+        }
+
+        const y = satY(sat, sat.x);
+        if (showFp) {
+          fpG.appendChild(svgEl('circle', {
+            cx: sat.x.toFixed(1), cy: y.toFixed(1), r: sat.fp,
+            fill: sat.color, 'fill-opacity': isSel ? 0.12 : 0.05,
+            stroke: sat.color, 'stroke-width': isSel ? 1.4 : 0.8,
+            'stroke-dasharray': '4 4',
+            class: 'footprint-ring',
+          }));
+        }
+
+        const g = svgEl('g', { class: 'sat-hit' });
+        if (isSel) {
+          g.appendChild(svgEl('line', {
+            x1: 712, y1: 136, x2: sat.x.toFixed(1), y2: y.toFixed(1),
+            stroke: 'var(--ok)', 'stroke-width': 1, 'stroke-dasharray': '3 4', opacity: 0.7,
+          }));
+        }
+        g.appendChild(svgEl('circle', {
+          cx: sat.x.toFixed(1), cy: y.toFixed(1), r: isSel ? 7 : 5,
+          fill: sat.color, stroke: 'var(--map-bg)', 'stroke-width': 2,
+        }));
+        const lbl = svgEl('text', {
+          x: (sat.x + 10).toFixed(1), y: (y - 6).toFixed(1),
+          fill: 'var(--ink)', 'font-family': 'var(--mono)', 'font-size': 11, 'font-weight': 700,
+        });
+        lbl.textContent = sat.id;
+        g.appendChild(lbl);
+        g.addEventListener('click', () => {
+          selectedId = sat.id;
+          render();
+        });
+        satsG.appendChild(g);
+      });
+
+      const active = SATS.find((s) => s.id === selectedId) || SATS[0];
+      const y = satY(active, active.x);
+      const lon = ((active.x / 900) * 360 - 180).toFixed(1);
+      const lat = (((225 - y) / 225) * 90).toFixed(1);
+      document.getElementById('sat-coords').textContent = `LAT ${Number(lat) >= 0 ? '+' : ''}${lat}° · LON ${Number(lon) >= 0 ? '+' : ''}${lon}°`;
+      document.getElementById('sat-name').textContent = active.id;
+      document.getElementById('sat-band').textContent = active.band;
+      document.getElementById('k-alt').textContent = `${active.alt.toLocaleString()} km`;
+      document.getElementById('k-vel').textContent = `${active.vel.toFixed(2)} km/s`;
+      document.getElementById('k-inc').textContent = `${active.inc.toFixed(1)}°`;
+      document.getElementById('k-snr').textContent = `${active.snr.toFixed(1)} dB`;
+
+      const roster = document.getElementById('sat-roster');
+      roster.innerHTML = SATS.map((s) => `
+        <button type="button" class="row" data-sat="${s.id}" aria-selected="${s.id === selectedId}">
+          <span>${s.id}</span>
+          <span style="color:var(--muted)">${s.alt} km</span>
+        </button>
+      `).join('');
+      roster.querySelectorAll('[data-sat]').forEach((b) => {
+        b.addEventListener('click', () => {
+          selectedId = b.dataset.sat;
+          render();
+        });
+      });
+    }
+
+    function setMotionPlaying(playing) {
+      motionPlaying = Boolean(playing);
+      if (motionPlaying) delete document.documentElement.dataset.paused;
+      else document.documentElement.dataset.paused = 'true';
+
+      clearInterval(liveTimer);
+      liveTimer = 0;
+      if (motionPlaying && !reducedMotion) {
+        liveTimer = setInterval(() => {
+          SATS.forEach((s) => { s.x = (s.x + s.speed) % 900; });
+          render();
+        }, 180);
+      }
+    }
+
+    window.addEventListener('message', (e) => {
+      if (!e.data) return;
+      if (e.data.type === 'vpa:set-theme') applyTheme(e.data.theme);
+      if (e.data.type === 'vpa:set-motion') setMotionPlaying(e.data.playing);
+    });
+
+    document.getElementById('toggle-fp').addEventListener('click', (e) => {
+      showFp = !showFp;
+      e.currentTarget.setAttribute('aria-pressed', String(showFp));
+      render();
+    });
+
+    document.getElementById('toggle-tracks').addEventListener('click', (e) => {
+      showTracks = !showTracks;
+      e.currentTarget.setAttribute('aria-pressed', String(showTracks));
+      render();
+    });
+
+    document.getElementById('handoff-btn').addEventListener('click', () => {
+      document.getElementById('lock-tag').textContent = `LOCKED · ${selectedId}`;
+    });
+
+    render();
+    setMotionPlaying(motionPlaying);
+  </script>
+</body>
+</html>

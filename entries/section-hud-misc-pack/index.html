@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HUD Miscellaneous Controls Pack</title>
+  <style>
+    :root,
+    [data-theme='dark'] {
+      --bg: #070b11;
+      --grid: rgba(148, 179, 214, 0.055);
+      --surface: #0d141f;
+      --surface-2: #121c2b;
+      --border: rgba(148, 179, 214, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.42);
+      --ink: #e6f1ff;
+      --muted: #7a93b2;
+      --track: rgba(148, 179, 214, 0.14);
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.15);
+      --teal: #2dd4bf;
+      --warn: #f59e0b;
+      --ok: #34d399;
+      --mono: 'JetBrains Mono', 'SFMono-Regular', ui-monospace, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    }
+
+    [data-theme='light'] {
+      --bg: #f3f5f8;
+      --grid: rgba(15, 23, 42, 0.05);
+      --surface: #ffffff;
+      --surface-2: #ebf0f6;
+      --border: rgba(15, 23, 42, 0.12);
+      --border-strong: rgba(2, 132, 199, 0.42);
+      --ink: #0f172a;
+      --muted: #475569;
+      --track: rgba(15, 23, 42, 0.1);
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --teal: #0d9488;
+      --warn: #d97706;
+      --ok: #059669;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 28px 28px;
+      color: var(--ink);
+      font-family: var(--sans);
+      padding: 22px 26px 28px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 720px) { body { padding: 14px 12px 22px; } }
+
+    .shell {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 14px 18px;
+      position: relative;
+    }
+    .topbar::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: var(--accent);
+    }
+
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+    }
+
+    h1 { margin: 4px 0 0; font-size: 18px; font-weight: 650; letter-spacing: -0.02em; }
+
+    .top-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .chip {
+      padding: 5px 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .chip strong { color: var(--ink); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 9px;
+    }
+
+    .code {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+    }
+
+    .title { font-size: 14px; font-weight: 600; margin-top: 2px; }
+
+    .val {
+      font-family: var(--mono);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    /* Compass Tape */
+    .compass-wrap {
+      position: relative;
+      height: 76px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .compass-marker {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--warn);
+      transform: translateX(-50%);
+      z-index: 3;
+    }
+
+    .compass-strip {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      display: flex;
+      align-items: flex-end;
+      transition: transform 220ms linear;
+    }
+
+    .c-tick {
+      width: 24px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 8px;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .c-tick.cardinal { color: var(--accent); font-weight: 700; }
+    .c-line {
+      width: 1px;
+      height: 12px;
+      background: var(--border-strong);
+      margin-top: 6px;
+    }
+    .c-tick.major .c-line { height: 22px; background: var(--ink); }
+
+    .btn-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: var(--border-strong); color: var(--accent); }
+
+    /* Reticle Pad */
+    .reticle-pad {
+      position: relative;
+      height: 162px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      cursor: crosshair;
+      overflow: hidden;
+      background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    .ret-h, .ret-v {
+      position: absolute;
+      background: var(--accent);
+      opacity: 0.42;
+      pointer-events: none;
+    }
+    .ret-h { left: 0; right: 0; height: 1px; }
+    .ret-v { top: 0; bottom: 0; width: 1px; }
+
+    .ret-box {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      border: 1.5px solid var(--accent);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      animation: ret-pulse 2.2s ease-in-out infinite;
+    }
+
+    @keyframes ret-pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.35); }
+      50% { box-shadow: 0 0 0 8px rgba(56, 189, 248, 0); }
+    }
+
+    /* Rotary Trim Knobs */
+    .knobs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .knob-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 12px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .knob-dial {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface);
+      position: relative;
+      cursor: pointer;
+    }
+
+    .knob-needle {
+      position: absolute;
+      left: 50%;
+      top: 8px;
+      width: 2px;
+      height: 28px;
+      background: var(--accent);
+      transform-origin: 50% 28px;
+      margin-left: -1px;
+      transition: transform 140ms ease;
+    }
+
+    .knob-name { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+    .knob-val { font-family: var(--mono); font-size: 12px; font-weight: 700; }
+
+    /* Interlock Switches */
+    .switches {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .sw-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      cursor: pointer;
+      font-family: var(--mono);
+      font-size: 11px;
+      text-align: left;
+    }
+
+    .sw-btn[aria-pressed='true'] {
+      border-color: var(--border-strong);
+      background: var(--accent-soft);
+    }
+
+    .sw-led {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--track);
+      border: 1px solid var(--border);
+    }
+
+    .sw-btn[aria-pressed='true'] .sw-led {
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+    }
+
+    [data-paused='true'] .ret-box {
+      animation-play-state: paused !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ret-box { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">SECTION · HUD MISCELLANEOUS CONTROLS PACK</div>
+        <h1>방위각 컴퍼스 · 타겟 레티클 · 트림 노브 · 인터락 스위치</h1>
+      </div>
+      <div class="top-badges">
+        <span class="chip">HDG <strong id="top-hdg">142°</strong></span>
+        <span class="chip">COORD <strong id="top-xy">52.0, 44.0</strong></span>
+        <span class="chip">ARMED <strong id="top-armed">2 / 4</strong></span>
+      </div>
+    </header>
+
+    <main class="grid">
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <div class="code">MSC-01 · HEADING COMPASS TAPE</div>
+            <div class="title">방위각 컴퍼스 테이프</div>
+          </div>
+          <div class="val" id="hdg-val">142° SE</div>
+        </div>
+        <div class="compass-wrap" id="compass-wrap">
+          <div class="compass-marker"></div>
+          <div class="compass-strip" id="compass-strip"></div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" data-hdg-delta="-15">-15°</button>
+          <button type="button" class="btn" data-hdg-delta="-5">-5°</button>
+          <button type="button" class="btn" data-hdg-set="0">NORTH 000°</button>
+          <button type="button" class="btn" data-hdg-delta="5">+5°</button>
+          <button type="button" class="btn" data-hdg-delta="15">+15°</button>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <div class="code">MSC-02 · COORDINATE RETICLE PAD</div>
+            <div class="title">좌표 추적 레티클 (클릭하여 고정)</div>
+          </div>
+          <div class="val" id="ret-val">X 52 · Y 44</div>
+        </div>
+        <div class="reticle-pad" id="reticle-pad">
+          <div class="ret-h" id="ret-h"></div>
+          <div class="ret-v" id="ret-v"></div>
+          <div class="ret-box" id="ret-box"></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <div class="code">MSC-03 · ROTARY TRIM KNOBS</div>
+            <div class="title">3축 로터리 트림 다이얼 (클릭하여 +15%)</div>
+          </div>
+          <div class="val" id="knob-sum">AVG 62%</div>
+        </div>
+        <div class="knobs" id="knobs"></div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <div class="code">MSC-04 · SAFETY INTERLOCK ARRAY</div>
+            <div class="title">4채널 인터락 토글 스위치</div>
+          </div>
+          <div class="val" id="sw-count">2 ACTIVE</div>
+        </div>
+        <div class="switches" id="switches"></div>
+      </article>
+    </main>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let motionPlaying = params.get('motion') ? params.get('motion') !== 'pause' : !reducedMotion;
+
+    function applyTheme(t) {
+      document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
+    }
+    if (params.get('theme')) applyTheme(params.get('theme'));
+
+    let heading = 142;
+    let retX = 52;
+    let retY = 44;
+    let driftPhase = 0;
+    let liveTimer = 0;
+
+    // Build compass ticks (0..720 in 5-deg steps for seamless centering)
+    const strip = document.getElementById('compass-strip');
+    const CARDINALS = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
+    for (let deg = 0; deg <= 720; deg += 5) {
+      const norm = deg % 360;
+      const tick = document.createElement('div');
+      const isCard = CARDINALS[norm] !== undefined;
+      const isMajor = norm % 30 === 0;
+      tick.className = `c-tick ${isCard ? 'cardinal' : ''} ${isMajor ? 'major' : ''}`;
+      const label = isCard ? CARDINALS[norm] : (isMajor ? String(norm).padStart(3, '0') : '');
+      tick.innerHTML = `<span>${label}</span><span class="c-line"></span>`;
+      strip.appendChild(tick);
+    }
+
+    const KNOBS = [
+      { id: 'GAIN', val: 65 },
+      { id: 'BIAS', val: 45 },
+      { id: 'DAMP', val: 75 },
+    ];
+    const knobsEl = document.getElementById('knobs');
+    const knobRefs = KNOBS.map((k) => {
+      const card = document.createElement('div');
+      card.className = 'knob-card';
+      card.innerHTML = `
+        <div class="knob-dial" role="button" tabindex="0" aria-label="${k.id} 조정">
+          <div class="knob-needle"></div>
+        </div>
+        <div class="knob-name">${k.id}</div>
+        <div class="knob-val">${k.val}%</div>
+      `;
+      const dial = card.querySelector('.knob-dial');
+      const step = () => {
+        k.val = (k.val + 15) > 100 ? 10 : k.val + 15;
+        render();
+      };
+      dial.addEventListener('click', step);
+      dial.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); step(); } });
+      knobsEl.appendChild(card);
+      return { k, needle: card.querySelector('.knob-needle'), valEl: card.querySelector('.knob-val') };
+    });
+
+    const SWITCHES = [
+      { id: 'GYRO LOCK', on: true },
+      { id: 'AUTO TRIM', on: true },
+      { id: 'BEACON TX', on: false },
+      { id: 'SAFE GATE', on: false },
+    ];
+    const swEl = document.getElementById('switches');
+    const swRefs = SWITCHES.map((sw) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sw-btn';
+      btn.setAttribute('aria-pressed', String(sw.on));
+      btn.innerHTML = `<span>${sw.id}</span><span class="sw-led"></span>`;
+      btn.addEventListener('click', () => {
+        sw.on = !sw.on;
+        btn.setAttribute('aria-pressed', String(sw.on));
+        render();
+      });
+      swEl.appendChild(btn);
+      return { sw, btn };
+    });
+
+    function cardinalName(deg) {
+      const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+      return dirs[Math.round(deg / 45) % 8];
+    }
+
+    function render() {
+      const normHdg = ((Math.round(heading) % 360) + 360) % 360;
+      const wrapW = document.getElementById('compass-wrap').clientWidth || 500;
+      const pxPerDeg = 24 / 5;
+      const offsetPx = (normHdg + 180) * pxPerDeg - wrapW / 2 + 12;
+      strip.style.transform = `translateX(${-offsetPx}px)`;
+
+      const hdgText = `${String(normHdg).padStart(3, '0')}°`;
+      document.getElementById('hdg-val').textContent = `${hdgText} ${cardinalName(normHdg)}`;
+      document.getElementById('top-hdg').textContent = hdgText;
+
+      document.getElementById('ret-h').style.top = `${retY}%`;
+      document.getElementById('ret-v').style.left = `${retX}%`;
+      const box = document.getElementById('ret-box');
+      box.style.left = `${retX}%`;
+      box.style.top = `${retY}%`;
+      document.getElementById('ret-val').textContent = `X ${retX.toFixed(0)} · Y ${retY.toFixed(0)}`;
+      document.getElementById('top-xy').textContent = `${retX.toFixed(1)}, ${retY.toFixed(1)}`;
+
+      let sum = 0;
+      knobRefs.forEach(({ k, needle, valEl }) => {
+        sum += k.val;
+        const deg = -135 + (k.val / 100) * 270;
+        needle.style.transform = `rotate(${deg}deg)`;
+        valEl.textContent = `${k.val}%`;
+      });
+      document.getElementById('knob-sum').textContent = `AVG ${Math.round(sum / KNOBS.length)}%`;
+
+      const activeSw = SWITCHES.filter((s) => s.on).length;
+      document.getElementById('sw-count').textContent = `${activeSw} ACTIVE`;
+      document.getElementById('top-armed').textContent = `${activeSw} / ${SWITCHES.length}`;
+    }
+
+    function setMotionPlaying(playing) {
+      motionPlaying = Boolean(playing);
+      if (motionPlaying) delete document.documentElement.dataset.paused;
+      else document.documentElement.dataset.paused = 'true';
+
+      clearInterval(liveTimer);
+      liveTimer = 0;
+      if (motionPlaying && !reducedMotion) {
+        liveTimer = setInterval(() => {
+          driftPhase += 0.28;
+          heading = (heading + 1.5) % 360;
+          retX = Math.max(14, Math.min(86, 50 + Math.sin(driftPhase) * 24));
+          retY = Math.max(18, Math.min(82, 50 + Math.cos(driftPhase * 0.85) * 22));
+          render();
+        }, 320);
+      }
+    }
+
+    window.addEventListener('message', (e) => {
+      if (!e.data) return;
+      if (e.data.type === 'vpa:set-theme') applyTheme(e.data.theme);
+      if (e.data.type === 'vpa:set-motion') setMotionPlaying(e.data.playing);
+    });
+
+    document.querySelectorAll('[data-hdg-delta]').forEach((b) => {
+      b.addEventListener('click', () => {
+        heading = (heading + Number(b.dataset.hdgDelta) + 360) % 360;
+        render();
+      });
+    });
+    document.querySelectorAll('[data-hdg-set]').forEach((b) => {
+      b.addEventListener('click', () => {
+        heading = Number(b.dataset.hdgSet);
+        render();
+      });
+    });
+
+    document.getElementById('reticle-pad').addEventListener('click', (e) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      retX = Math.max(5, Math.min(95, ((e.clientX - rect.left) / rect.width) * 100));
+      retY = Math.max(5, Math.min(95, ((e.clientY - rect.top) / rect.height) * 100));
+      render();
+    });
+
+    window.addEventListener('resize', render);
+    render();
+    setMotionPlaying(motionPlaying);
+  </script>
+</body>
+</html>

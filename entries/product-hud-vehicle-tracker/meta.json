@@ -1,0 +1,22 @@
+{
+  "title": "Vehicle Telemetry & Fleet Tracker",
+  "subtitle": "차량 탑뷰 센서 스키매틱 · 주행 모드(ECO/SPORT/AUTO) · 실시간 속도·배터리·타이어압 진단이 연동되는 차량 관제 제품 시안",
+  "scale": "product",
+  "tags": ["hud", "product", "vehicle", "telemetry", "automotive", "dark"],
+  "defaultAppearance": "dark",
+  "supportsThemeSync": true,
+  "viewportWidth": 1280,
+  "viewportHeight": 800,
+  "updatedAt": "2026-12-04",
+  "notes": "Vehicle Tracker HUD 구조를 자율주행·플리트 차량 텔레메트리 콘솔로 재창작한 Product 스케일 엔트리입니다. 중앙 차량 스키매틱의 4개 센서 존(LIDAR/BATTERY/MOTOR/TIRES)을 클릭해 진단하고, 상단 주행 모드 전환 및 진단 체크를 실행할 수 있습니다.",
+  "tokens": [
+    { "name": "--veh-bg", "value": "#070B11", "kind": "color" },
+    { "name": "--veh-panel", "value": "#0D141F", "kind": "color" },
+    { "name": "--veh-cyan", "value": "#38BDF8", "kind": "color" },
+    { "name": "--veh-teal", "value": "#2DD4BF", "kind": "color" },
+    { "name": "--veh-amber", "value": "#F59E0B", "kind": "color" },
+    { "name": "--veh-ok", "value": "#34D399", "kind": "color" },
+    { "name": "--veh-rail", "value": "290px", "kind": "metric" }
+  ],
+  "prompt": "다크 옵시디언(#070B11)과 라이트 블루프린트 테마를 지원하는 Vehicle Telemetry & Fleet Tracker 제품 콘솔을 구현해줘. 중앙 차량 탑뷰 SVG 스키매틱(전방 LiDAR 콘, 배터리 팩, 듀얼 모터, 4륜 타이어압 센서)과 좌측 주행 텔레메트리(속도, SOC, 주행 가능 거리), 우측 센서 인스펙터 및 주행 모드(ECO/SPORT/AUTO) 전환을 연동해줘."
+}

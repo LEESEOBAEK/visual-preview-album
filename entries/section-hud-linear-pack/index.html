@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HUD Linear Telemetry Pack</title>
+  <style>
+    :root,
+    [data-theme='dark'] {
+      --bg: #070b11;
+      --grid: rgba(148, 179, 214, 0.055);
+      --surface: #0d141f;
+      --surface-2: #121c2b;
+      --border: rgba(148, 179, 214, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.42);
+      --ink: #e6f1ff;
+      --muted: #7a93b2;
+      --track: rgba(148, 179, 214, 0.14);
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --teal: #2dd4bf;
+      --warn: #f59e0b;
+      --danger: #fb7185;
+      --ok: #34d399;
+      --mono: 'JetBrains Mono', 'SFMono-Regular', ui-monospace, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    }
+
+    [data-theme='light'] {
+      --bg: #f3f5f8;
+      --grid: rgba(15, 23, 42, 0.05);
+      --surface: #ffffff;
+      --surface-2: #ebf0f6;
+      --border: rgba(15, 23, 42, 0.12);
+      --border-strong: rgba(2, 132, 199, 0.42);
+      --ink: #0f172a;
+      --muted: #475569;
+      --track: rgba(15, 23, 42, 0.1);
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.11);
+      --teal: #0d9488;
+      --warn: #d97706;
+      --danger: #e11d48;
+      --ok: #059669;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 28px 28px;
+      color: var(--ink);
+      font-family: var(--sans);
+      padding: 22px 26px 28px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 720px) { body { padding: 14px 12px 22px; } }
+
+    .shell {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 14px 18px;
+      position: relative;
+    }
+
+    .topbar::before,
+    .topbar::after {
+      content: '';
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-color: var(--accent);
+      border-style: solid;
+      pointer-events: none;
+    }
+    .topbar::before { top: -1px; left: -1px; border-width: 1.5px 0 0 1.5px; }
+    .topbar::after { bottom: -1px; right: -1px; border-width: 0 1.5px 1.5px 0; }
+
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+      animation: pulse-dot 2s ease-in-out infinite;
+    }
+    .dot.warn { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+    .dot.danger { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+
+    h1 { margin: 4px 0 0; font-size: 18px; font-weight: 650; letter-spacing: -0.02em; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .slider-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    input[type='range'] {
+      width: 130px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg button,
+    .btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      padding: 5px 9px;
+      cursor: pointer;
+      letter-spacing: 0.05em;
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .seg button[aria-pressed='true'],
+    .btn[aria-pressed='true'] {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 9px;
+    }
+
+    .card-code {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 2px 0 0;
+    }
+
+    .readout {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    /* Module 1: 32-segment bar */
+    .seg-bar {
+      display: grid;
+      grid-template-columns: repeat(32, minmax(0, 1fr));
+      gap: 3px;
+      height: 36px;
+      padding: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .seg-cell {
+      background: var(--track);
+      transition: background-color 120ms ease;
+    }
+
+    .ruler-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: var(--muted);
+      padding: 0 2px;
+    }
+
+    .sub-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .metric-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+    }
+
+    .metric-k {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    .metric-v {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 650;
+      margin-top: 3px;
+    }
+
+    /* Module 2: 16-band spectrum */
+    .eq-stage {
+      display: grid;
+      grid-template-columns: repeat(16, minmax(0, 1fr));
+      gap: 6px;
+      height: 126px;
+      padding: 12px 10px 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      align-items: end;
+    }
+
+    .eq-col {
+      height: 100%;
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      background: var(--track);
+    }
+
+    .eq-fill {
+      width: 100%;
+      background: linear-gradient(180deg, var(--teal), var(--accent));
+      transition: height 160ms ease;
+    }
+
+    .eq-peak {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--warn);
+      transition: bottom 220ms ease;
+    }
+
+    /* Module 3: Bidirectional Balance */
+    .bal-track {
+      position: relative;
+      height: 30px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .bal-center {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 1.5px;
+      background: var(--ink);
+      opacity: 0.5;
+      z-index: 2;
+    }
+
+    .bal-fill {
+      position: absolute;
+      top: 5px;
+      bottom: 5px;
+      background: var(--accent);
+      transition: left 160ms ease, width 160ms ease, background-color 160ms ease;
+    }
+
+    .bal-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .bal-label {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    /* Module 4: 4-Channel Threshold Rulers */
+    .ch-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .ch-item {
+      display: grid;
+      grid-template-columns: 74px 1fr 48px;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .ch-bar-wrap {
+      position: relative;
+      height: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .ch-bar-fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width 160ms ease, background-color 160ms ease;
+    }
+
+    .ch-thresh {
+      position: absolute;
+      top: -3px;
+      bottom: -3px;
+      width: 2px;
+      background: var(--warn);
+    }
+
+    .scan-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 22px;
+      background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.22), transparent);
+      animation: sweep-x 2.8s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    @keyframes sweep-x {
+      from { left: -24px; }
+      to { left: 100%; }
+    }
+
+    [data-paused='true'] .dot,
+    [data-paused='true'] .scan-line {
+      animation-play-state: paused !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .dot, .scan-line { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">
+          <span class="dot" id="status-dot"></span>
+          <span>SECTION · HUD LINEAR TELEMETRY PACK</span>
+          <span id="profile-label">[NOMINAL]</span>
+        </div>
+        <h1>리니어 세그먼트 · 스펙트럼 · 밸런스 계측 팩</h1>
+      </div>
+      <div class="controls">
+        <label class="slider-group">
+          <span>GAIN</span>
+          <input id="gain-slider" type="range" min="10" max="100" value="64" />
+          <strong id="gain-readout" style="color:var(--ink)">64%</strong>
+        </label>
+        <div class="seg" role="group" aria-label="프로파일 프리셋">
+          <button type="button" data-profile="nominal" aria-pressed="true">NOMINAL</button>
+          <button type="button" data-profile="surge" aria-pressed="false">SURGE</button>
+          <button type="button" data-profile="trim" aria-pressed="false">TRIM</button>
+        </div>
+        <button type="button" class="btn" id="peak-hold-btn" aria-pressed="true">PEAK HOLD</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-code">LIN-01 · 32-SEGMENT BUS LOAD</div>
+            <div class="card-title">세그먼트 선형 부하 미터</div>
+          </div>
+          <div class="readout" id="m1-val">64.0%</div>
+        </div>
+        <div class="seg-bar" id="seg-bar"></div>
+        <div class="ruler-ticks">
+          <span>0%</span><span>25%</span><span>50%</span><span>75% WARN</span><span>100%</span>
+        </div>
+        <div class="sub-metrics">
+          <div class="metric-box"><div class="metric-k">THROUGHPUT</div><div class="metric-v" id="m1-tput">12.8 GB/s</div></div>
+          <div class="metric-box"><div class="metric-k">ACTIVE CELLS</div><div class="metric-v" id="m1-cells">20 / 32</div></div>
+          <div class="metric-box"><div class="metric-k">HEADROOM</div><div class="metric-v" id="m1-head">36.0%</div></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-code">LIN-02 · 16-BAND SPECTRUM ANALYZER</div>
+            <div class="card-title">실시간 채널 스펙트럼 이퀄라이저</div>
+          </div>
+          <div class="readout" id="m2-peak">PK -4.2 dB</div>
+        </div>
+        <div class="eq-stage" id="eq-stage"></div>
+        <div class="ruler-ticks">
+          <span>60Hz</span><span>250Hz</span><span>1kHz</span><span>4kHz</span><span>16kHz</span>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-code">LIN-03 · BIDIRECTIONAL PHASE BALANCE</div>
+            <div class="card-title">양방향 편차 · 밸런스 미터</div>
+          </div>
+          <div class="readout" id="m3-bias">+0.14 σ</div>
+        </div>
+        <div class="bal-row">
+          <div class="bal-label"><span>L-CHANNEL (-100)</span><span id="bal-a-val">+14%</span><span>R-CHANNEL (+100)</span></div>
+          <div class="bal-track">
+            <div class="bal-center"></div>
+            <div class="bal-fill" id="bal-a"></div>
+            <div class="scan-line"></div>
+          </div>
+        </div>
+        <div class="bal-row">
+          <div class="bal-label"><span>PITCH TRIM (-50)</span><span id="bal-b-val">-08%</span><span>(+50)</span></div>
+          <div class="bal-track">
+            <div class="bal-center"></div>
+            <div class="bal-fill" id="bal-b"></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-code">LIN-04 · THRESHOLD RULER MATRIX</div>
+            <div class="card-title">멀티채널 임계치 룰러</div>
+          </div>
+          <div class="readout" id="m4-status">4/4 OK</div>
+        </div>
+        <div class="ch-list" id="ch-list"></div>
+      </article>
+    </main>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let motionPlaying = params.get('motion') ? params.get('motion') !== 'pause' : !reducedMotion;
+
+    function applyTheme(t) {
+      document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
+    }
+    if (params.get('theme')) applyTheme(params.get('theme'));
+
+    let gain = 64;
+    let peakHold = true;
+    let tick = 0;
+    let liveTimer = 0;
+
+    // Build 32 segment cells
+    const segBar = document.getElementById('seg-bar');
+    const segCells = [];
+    for (let i = 0; i < 32; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'seg-cell';
+      segBar.appendChild(cell);
+      segCells.push(cell);
+    }
+
+    // Build 16 EQ columns
+    const eqStage = document.getElementById('eq-stage');
+    const eqFills = [];
+    const eqPeaks = [];
+    const peakMemory = Array(16).fill(45);
+    for (let i = 0; i < 16; i++) {
+      const col = document.createElement('div');
+      col.className = 'eq-col';
+      const fill = document.createElement('div');
+      fill.className = 'eq-fill';
+      const pk = document.createElement('div');
+      pk.className = 'eq-peak';
+      col.append(fill, pk);
+      eqStage.appendChild(col);
+      eqFills.push(fill);
+      eqPeaks.push(pk);
+    }
+
+    const CHANNELS = [
+      { id: 'CH-A1', thresh: 80, offset: 4 },
+      { id: 'CH-B2', thresh: 75, offset: -8 },
+      { id: 'CH-C3', thresh: 85, offset: 11 },
+      { id: 'CH-D4', thresh: 70, offset: -3 },
+    ];
+    const chList = document.getElementById('ch-list');
+    const chNodes = CHANNELS.map((ch) => {
+      const row = document.createElement('div');
+      row.className = 'ch-item';
+      row.innerHTML = `
+        <span>${ch.id}</span>
+        <div class="ch-bar-wrap">
+          <div class="ch-bar-fill"></div>
+          <div class="ch-thresh" style="left:${ch.thresh}%"></div>
+        </div>
+        <strong style="text-align:right">0%</strong>
+      `;
+      chList.appendChild(row);
+      return {
+        ch,
+        fill: row.querySelector('.ch-bar-fill'),
+        val: row.querySelector('strong'),
+      };
+    });
+
+    function renderFrame() {
+      const wave = Math.sin(tick * 0.42) * 5;
+      const eff = Math.max(6, Math.min(100, Math.round(gain + wave)));
+
+      document.getElementById('gain-slider').value = String(gain);
+      document.getElementById('gain-readout').textContent = `${gain}%`;
+
+      const dot = document.getElementById('status-dot');
+      dot.className = `dot ${eff >= 90 ? 'danger' : eff >= 75 ? 'warn' : ''}`;
+      document.getElementById('profile-label').textContent = eff >= 90 ? '[OVERLOAD]' : eff >= 75 ? '[SURGE]' : '[NOMINAL]';
+
+      // Module 1
+      const activeSegs = Math.round((eff / 100) * 32);
+      segCells.forEach((c, idx) => {
+        if (idx < activeSegs) {
+          c.style.backgroundColor = idx >= 28 ? 'var(--danger)' : idx >= 23 ? 'var(--warn)' : 'var(--accent)';
+        } else {
+          c.style.backgroundColor = 'var(--track)';
+        }
+      });
+      document.getElementById('m1-val').textContent = `${eff.toFixed(1)}%`;
+      document.getElementById('m1-tput').textContent = `${(eff * 0.21).toFixed(1)} GB/s`;
+      document.getElementById('m1-cells').textContent = `${activeSegs} / 32`;
+      document.getElementById('m1-head').textContent = `${(100 - eff).toFixed(1)}%`;
+
+      // Module 2
+      let maxBand = 0;
+      for (let i = 0; i < 16; i++) {
+        const shape = Math.sin(i * 0.45 + tick * 0.55) * 18 + Math.cos(i * 0.8 - tick * 0.35) * 10;
+        const h = Math.max(10, Math.min(98, Math.round(gain * 0.82 + shape)));
+        if (h > maxBand) maxBand = h;
+        eqFills[i].style.height = `${h}%`;
+        eqFills[i].style.background = h >= 88
+          ? 'linear-gradient(180deg, var(--danger), var(--warn))'
+          : 'linear-gradient(180deg, var(--teal), var(--accent))';
+        if (peakHold) {
+          peakMemory[i] = Math.max(h, Math.max(12, peakMemory[i] - 2));
+        } else {
+          peakMemory[i] = h;
+        }
+        eqPeaks[i].style.bottom = `${Math.min(98, peakMemory[i])}%`;
+      }
+      document.getElementById('m2-peak').textContent = `PK -${Math.max(0.2, (100 - maxBand) * 0.18).toFixed(1)} dB`;
+
+      // Module 3
+      const biasA = Math.round(Math.sin(tick * 0.38) * (gain * 0.42));
+      const biasB = Math.round(Math.cos(tick * 0.31) * (gain * 0.35));
+      const setBal = (id, val) => {
+        const el = document.getElementById(id);
+        const w = Math.min(48, Math.abs(val) * 0.48);
+        el.style.width = `${w}%`;
+        el.style.left = val >= 0 ? '50%' : `${50 - w}%`;
+        el.style.backgroundColor = Math.abs(val) > 34 ? 'var(--warn)' : 'var(--accent)';
+      };
+      setBal('bal-a', biasA);
+      setBal('bal-b', biasB);
+      document.getElementById('bal-a-val').textContent = `${biasA >= 0 ? '+' : ''}${biasA}%`;
+      document.getElementById('bal-b-val').textContent = `${biasB >= 0 ? '+' : ''}${biasB}%`;
+      document.getElementById('m3-bias').textContent = `${biasA >= 0 ? '+' : ''}${(biasA / 100).toFixed(2)} σ`;
+
+      // Module 4
+      let over = 0;
+      chNodes.forEach(({ ch, fill, val }, idx) => {
+        const v = Math.max(8, Math.min(99, Math.round(gain + ch.offset + Math.sin(tick * 0.5 + idx) * 6)));
+        const exceed = v >= ch.thresh;
+        if (exceed) over += 1;
+        fill.style.width = `${v}%`;
+        fill.style.backgroundColor = v >= 92 ? 'var(--danger)' : exceed ? 'var(--warn)' : 'var(--teal)';
+        val.textContent = `${v}%`;
+        val.style.color = exceed ? 'var(--warn)' : 'var(--ink)';
+      });
+      document.getElementById('m4-status').textContent = over > 0 ? `${over} OVER` : '4/4 OK';
+    }
+
+    function setMotionPlaying(playing) {
+      motionPlaying = Boolean(playing);
+      if (motionPlaying) delete document.documentElement.dataset.paused;
+      else document.documentElement.dataset.paused = 'true';
+
+      clearInterval(liveTimer);
+      liveTimer = 0;
+      if (motionPlaying && !reducedMotion) {
+        liveTimer = setInterval(() => {
+          tick += 1;
+          renderFrame();
+        }, 260);
+      }
+    }
+
+    window.addEventListener('message', (e) => {
+      if (!e.data) return;
+      if (e.data.type === 'vpa:set-theme') applyTheme(e.data.theme);
+      if (e.data.type === 'vpa:set-motion') setMotionPlaying(e.data.playing);
+    });
+
+    document.getElementById('gain-slider').addEventListener('input', (e) => {
+      gain = Number(e.target.value);
+      renderFrame();
+    });
+
+    const PROFILES = { nominal: 64, surge: 88, trim: 36 };
+    document.querySelectorAll('[data-profile]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        gain = PROFILES[btn.dataset.profile] ?? 64;
+        document.querySelectorAll('[data-profile]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        renderFrame();
+      });
+    });
+
+    const pkBtn = document.getElementById('peak-hold-btn');
+    pkBtn.addEventListener('click', () => {
+      peakHold = !peakHold;
+      pkBtn.setAttribute('aria-pressed', String(peakHold));
+      renderFrame();
+    });
+
+    renderFrame();
+    setMotionPlaying(motionPlaying);
+  </script>
+</body>
+</html>

@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>City Map Tactical Console</title>
+  <style>
+    :root,
+    [data-theme='dark'] {
+      --bg: #070b11;
+      --grid: rgba(148, 179, 214, 0.05);
+      --panel: #0d141f;
+      --panel-2: #121c2b;
+      --map-bg: #09101a;
+      --road: rgba(148, 179, 214, 0.18);
+      --water: rgba(56, 189, 248, 0.09);
+      --border: rgba(148, 179, 214, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.44);
+      --ink: #e6f1ff;
+      --muted: #7a93b2;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.15);
+      --teal: #2dd4bf;
+      --warn: #f59e0b;
+      --danger: #fb7185;
+      --ok: #34d399;
+      --mono: 'JetBrains Mono', 'SFMono-Regular', ui-monospace, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    }
+
+    [data-theme='light'] {
+      --bg: #f2f5f9;
+      --grid: rgba(15, 23, 42, 0.045);
+      --panel: #ffffff;
+      --panel-2: #eaf0f6;
+      --map-bg: #f8fafc;
+      --road: rgba(15, 23, 42, 0.16);
+      --water: rgba(2, 132, 199, 0.09);
+      --border: rgba(15, 23, 42, 0.13);
+      --border-strong: rgba(2, 132, 199, 0.45);
+      --ink: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --teal: #0d9488;
+      --warn: #d97706;
+      --danger: #e11d48;
+      --ok: #059669;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--ink);
+      font-family: var(--sans);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      min-height: 100vh;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 14px 16px;
+      gap: 12px;
+    }
+
+    .topbar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-title { font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; }
+    .brand-sub { font-family: var(--mono); font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      padding: 5px 10px;
+      cursor: pointer;
+      letter-spacing: 0.05em;
+    }
+    .btn[aria-pressed='true'] {
+      background: var(--accent-soft);
+      border-color: var(--border-strong);
+      color: var(--accent);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      gap: 12px;
+      min-height: 0;
+    }
+    @media (max-width: 920px) { .workspace { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .panel-head {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    .map-stage {
+      position: relative;
+      flex: 1;
+      background: var(--map-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      min-height: 440px;
+    }
+
+    .map-svg {
+      width: 100%;
+      height: 100%;
+      max-height: 620px;
+      display: block;
+    }
+
+    .sector-hit { cursor: pointer; }
+
+    .heat-pulse {
+      animation: heat-breathe 3.2s ease-in-out infinite;
+    }
+
+    @keyframes heat-breathe {
+      0%, 100% { opacity: 0.24; }
+      50% { opacity: 0.44; }
+    }
+
+    [data-paused='true'] .heat-pulse {
+      animation-play-state: paused !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .heat-pulse { animation: none !important; }
+    }
+
+    .insp {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow: auto;
+    }
+
+    .card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .badge {
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 2px 7px;
+      border: 1px solid var(--border-strong);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .badge.warn { border-color: var(--warn); color: var(--warn); background: rgba(245, 158, 11, 0.14); }
+    .badge.danger { border-color: var(--danger); color: var(--danger); background: rgba(251, 113, 133, 0.14); }
+
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .kv { background: var(--panel); border: 1px solid var(--border); padding: 7px 9px; }
+    .kv-k { font-family: var(--mono); font-size: 9.5px; color: var(--muted); }
+    .kv-v { font-family: var(--mono); font-size: 13px; font-weight: 700; margin-top: 2px; }
+
+    .roster { display: flex; flex-direction: column; gap: 6px; }
+    .row {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--ink);
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .row[aria-selected='true'] {
+      border-color: var(--border-strong);
+      background: var(--accent-soft);
+    }
+    .action-btn {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 8px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <div class="brand-title">METRO-GRID // CITY MAP TACTICAL CONSOLE</div>
+        <div class="brand-sub" id="map-sub">SEOUL-METRO SECTOR 01–06 · 14 LIVE UNITS ACTIVE</div>
+      </div>
+      <div class="controls">
+        <button type="button" class="btn" data-layer="transit" aria-pressed="true">LAYER: TRANSIT</button>
+        <button type="button" class="btn" data-layer="heat" aria-pressed="true">LAYER: HEAT</button>
+        <button type="button" class="btn" data-layer="zones" aria-pressed="true">LAYER: ZONES</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="panel">
+        <div class="panel-head">
+          <span>VECTOR CITY GRID · 1:25,000</span>
+          <span id="coord-readout">37.5665° N · 126.9780° E</span>
+        </div>
+        <div class="map-stage">
+          <svg class="map-svg" viewBox="0 0 840 520" aria-label="도시 섹터 벡터 지도">
+            <!-- River corridor -->
+            <path d="M 0 330 Q 210 280 410 320 T 840 270 L 840 340 Q 610 385 410 375 T 0 390 Z" fill="var(--water)" stroke="var(--accent)" stroke-opacity="0.35" stroke-width="1" />
+            <!-- Arterial roads -->
+            <g stroke="var(--road)" stroke-width="1.4" fill="none">
+              <line x1="90" y1="30" x2="90" y2="490" />
+              <line x1="250" y1="30" x2="250" y2="490" />
+              <line x1="420" y1="30" x2="420" y2="490" />
+              <line x1="590" y1="30" x2="590" y2="490" />
+              <line x1="740" y1="30" x2="740" y2="490" />
+              <line x1="30" y1="110" x2="810" y2="110" />
+              <line x1="30" y1="220" x2="810" y2="220" />
+              <line x1="30" y1="430" x2="810" y2="430" />
+              <path d="M 90 110 L 250 220 L 420 220 L 590 110 L 740 220" stroke="var(--accent)" stroke-opacity="0.35" stroke-dasharray="6 4" />
+              <path d="M 90 430 L 250 320 L 420 220 L 590 430 L 740 310" stroke="var(--teal)" stroke-opacity="0.35" stroke-dasharray="5 5" />
+            </g>
+            <g id="zones-layer"></g>
+            <g id="heat-layer"></g>
+            <g id="transit-layer"></g>
+            <g id="sectors-layer"></g>
+          </svg>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="panel-head">
+          <span>SECTOR INSPECTOR</span>
+          <span id="insp-id">SEC-02</span>
+        </div>
+        <div class="insp">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong id="s-name" style="font-size:15px;">CENTRAL HUB</strong>
+              <span class="badge" id="s-badge">NOMINAL</span>
+            </div>
+            <div class="kv-grid">
+              <div class="kv"><div class="kv-k">CONGESTION</div><div class="kv-v" id="s-load">64%</div></div>
+              <div class="kv"><div class="kv-k">UNITS</div><div class="kv-v" id="s-units">14</div></div>
+              <div class="kv"><div class="kv-k">AVG SPEED</div><div class="kv-v" id="s-spd">42 km/h</div></div>
+              <div class="kv"><div class="kv-k">POWER DRAW</div><div class="kv-v" id="s-pwr">18.4 MW</div></div>
+            </div>
+            <button type="button" class="action-btn" id="dispatch-btn">DISPATCH RESPONSE UNIT</button>
+          </div>
+
+          <div class="panel-head" style="padding:0 0 6px;border-bottom:1px solid var(--border);">
+            <span>SECTOR ROSTER</span>
+            <span id="dispatch-log" style="color:var(--ok)">READY</span>
+          </div>
+          <div class="roster" id="sector-roster"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const params = new URLSearchParams(location.search);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let motionPlaying = params.get('motion') ? params.get('motion') !== 'pause' : !reducedMotion;
+
+    function applyTheme(t) {
+      document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
+    }
+    if (params.get('theme')) applyTheme(params.get('theme'));
+
+    const SECTORS = [
+      { id: 'SEC-01', name: 'NORTH GATE', x: 165, y: 115, load: 48, units: 9, spd: 54, pwr: 11.2, coord: '37.5892° N · 126.9510° E' },
+      { id: 'SEC-02', name: 'CENTRAL HUB', x: 420, y: 190, load: 78, units: 16, spd: 32, pwr: 21.8, coord: '37.5665° N · 126.9780° E' },
+      { id: 'SEC-03', name: 'EAST TECH PARK', x: 660, y: 135, load: 62, units: 12, spd: 46, pwr: 16.5, coord: '37.5740° N · 127.0312° E' },
+      { id: 'SEC-04', name: 'WEST PORT', x: 150, y: 410, load: 39, units: 7, spd: 58, pwr: 9.4, coord: '37.5210° N · 126.9120° E' },
+      { id: 'SEC-05', name: 'SOUTH CORRIDOR', x: 440, y: 425, load: 88, units: 19, spd: 24, pwr: 24.6, coord: '37.5015° N · 126.9890° E' },
+      { id: 'SEC-06', name: 'RIVER TERMINAL', x: 685, y: 395, load: 54, units: 11, spd: 48, pwr: 14.1, coord: '37.5162° N · 127.0540° E' },
+    ];
+
+    const UNITS = [
+      { path: [[90, 110], [250, 220], [420, 220], [590, 110], [740, 220]], t: 0.1, speed: 0.018 },
+      { path: [[90, 430], [250, 320], [420, 220], [590, 430], [740, 310]], t: 0.45, speed: 0.015 },
+      { path: [[740, 220], [590, 110], [420, 220], [250, 220], [90, 110]], t: 0.72, speed: 0.02 },
+      { path: [[250, 490], [250, 220], [590, 220], [590, 490]], t: 0.25, speed: 0.016 },
+    ];
+
+    const layers = { transit: true, heat: true, zones: true };
+    let selectedId = 'SEC-02';
+    let liveTimer = 0;
+
+    function svgEl(tag, attrs) {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+      return el;
+    }
+
+    function lerpPath(pts, t) {
+      const segs = pts.length - 1;
+      const scaled = (t % 1) * segs;
+      const idx = Math.min(segs - 1, Math.floor(scaled));
+      const f = scaled - idx;
+      return {
+        x: pts[idx][0] + (pts[idx + 1][0] - pts[idx][0]) * f,
+        y: pts[idx][1] + (pts[idx + 1][1] - pts[idx][1]) * f,
+      };
+    }
+
+    function render() {
+      const zonesG = document.getElementById('zones-layer');
+      const heatG = document.getElementById('heat-layer');
+      const transitG = document.getElementById('transit-layer');
+      const sectorsG = document.getElementById('sectors-layer');
+      zonesG.innerHTML = '';
+      heatG.innerHTML = '';
+      transitG.innerHTML = '';
+      sectorsG.innerHTML = '';
+
+      if (layers.zones) {
+        SECTORS.forEach((s) => {
+          zonesG.appendChild(svgEl('rect', {
+            x: s.x - 62, y: s.y - 38, width: 124, height: 76,
+            fill: 'none', stroke: s.id === selectedId ? 'var(--accent)' : 'var(--border-strong)',
+            'stroke-width': s.id === selectedId ? '1.5' : '0.9',
+            'stroke-dasharray': s.id === selectedId ? 'none' : '4 4',
+            opacity: s.id === selectedId ? '0.9' : '0.45',
+          }));
+        });
+      }
+
+      if (layers.heat) {
+        SECTORS.forEach((s) => {
+          const color = s.load >= 85 ? 'var(--danger)' : s.load >= 70 ? 'var(--warn)' : 'var(--teal)';
+          heatG.appendChild(svgEl('circle', {
+            cx: s.x, cy: s.y, r: 22 + s.load * 0.34,
+            fill: color, class: 'heat-pulse',
+          }));
+        });
+      }
+
+      if (layers.transit) {
+        UNITS.forEach((u) => {
+          const pos = lerpPath(u.path, u.t);
+          transitG.appendChild(svgEl('circle', {
+            cx: pos.x.toFixed(1), cy: pos.y.toFixed(1), r: 4.5,
+            fill: 'var(--teal)', stroke: 'var(--map-bg)', 'stroke-width': 1.5,
+          }));
+        });
+      }
+
+      SECTORS.forEach((s) => {
+        const g = svgEl('g', { class: 'sector-hit' });
+        const color = s.load >= 85 ? 'var(--danger)' : s.load >= 70 ? 'var(--warn)' : 'var(--accent)';
+        g.appendChild(svgEl('circle', {
+          cx: s.x, cy: s.y, r: s.id === selectedId ? 8 : 6,
+          fill: color, stroke: 'var(--map-bg)', 'stroke-width': 2,
+        }));
+        const lbl = svgEl('text', {
+          x: s.x + 12, y: s.y - 6, fill: 'var(--ink)',
+          'font-family': 'var(--mono)', 'font-size': 11, 'font-weight': 700,
+        });
+        lbl.textContent = `${s.id} · ${s.load}%`;
+        g.appendChild(lbl);
+        g.addEventListener('click', () => {
+          selectedId = s.id;
+          render();
+        });
+        sectorsG.appendChild(g);
+      });
+
+      const active = SECTORS.find((s) => s.id === selectedId) || SECTORS[0];
+      document.getElementById('insp-id').textContent = active.id;
+      document.getElementById('s-name').textContent = active.name;
+      document.getElementById('s-load').textContent = `${active.load}%`;
+      document.getElementById('s-units').textContent = String(active.units);
+      document.getElementById('s-spd').textContent = `${active.spd} km/h`;
+      document.getElementById('s-pwr').textContent = `${active.pwr.toFixed(1)} MW`;
+      document.getElementById('coord-readout').textContent = active.coord;
+
+      const badge = document.getElementById('s-badge');
+      badge.textContent = active.load >= 85 ? 'CONGESTED' : active.load >= 70 ? 'ELEVATED' : 'NOMINAL';
+      badge.className = `badge ${active.load >= 85 ? 'danger' : active.load >= 70 ? 'warn' : ''}`;
+
+      const roster = document.getElementById('sector-roster');
+      roster.innerHTML = SECTORS.map((s) => `
+        <button type="button" class="row" data-sec="${s.id}" aria-selected="${s.id === selectedId}">
+          <span>${s.id} · ${s.name}</span>
+          <span style="color:var(--muted)">${s.load}%</span>
+        </button>
+      `).join('');
+      roster.querySelectorAll('[data-sec]').forEach((b) => {
+        b.addEventListener('click', () => {
+          selectedId = b.dataset.sec;
+          render();
+        });
+      });
+    }
+
+    function setMotionPlaying(playing) {
+      motionPlaying = Boolean(playing);
+      if (motionPlaying) delete document.documentElement.dataset.paused;
+      else document.documentElement.dataset.paused = 'true';
+
+      clearInterval(liveTimer);
+      liveTimer = 0;
+      if (motionPlaying && !reducedMotion) {
+        liveTimer = setInterval(() => {
+          UNITS.forEach((u) => { u.t = (u.t + u.speed) % 1; });
+          render();
+        }, 160);
+      }
+    }
+
+    window.addEventListener('message', (e) => {
+      if (!e.data) return;
+      if (e.data.type === 'vpa:set-theme') applyTheme(e.data.theme);
+      if (e.data.type === 'vpa:set-motion') setMotionPlaying(e.data.playing);
+    });
+
+    document.querySelectorAll('[data-layer]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.layer;
+        layers[key] = !layers[key];
+        btn.setAttribute('aria-pressed', String(layers[key]));
+        render();
+      });
+    });
+
+    document.getElementById('dispatch-btn').addEventListener('click', () => {
+      const active = SECTORS.find((s) => s.id === selectedId);
+      if (!active) return;
+      active.units += 1;
+      active.load = Math.max(28, active.load - 7);
+      document.getElementById('dispatch-log').textContent = `UNIT → ${active.id}`;
+      render();
+    });
+
+    render();
+    setMotionPlaying(motionPlaying);
+  </script>
+</body>
+</html>

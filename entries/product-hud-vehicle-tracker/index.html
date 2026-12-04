@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vehicle Telemetry &amp; Fleet Tracker</title>
+  <style>
+    :root,
+    [data-theme='dark'] {
+      --bg: #070b11;
+      --grid: rgba(148, 179, 214, 0.05);
+      --panel: #0d141f;
+      --panel-2: #121c2b;
+      --border: rgba(148, 179, 214, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.44);
+      --ink: #e6f1ff;
+      --muted: #7a93b2;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.15);
+      --teal: #2dd4bf;
+      --warn: #f59e0b;
+      --ok: #34d399;
+      --mono: 'JetBrains Mono', 'SFMono-Regular', ui-monospace, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    }
+
+    [data-theme='light'] {
+      --bg: #f2f5f9;
+      --grid: rgba(15, 23, 42, 0.045);
+      --panel: #ffffff;
+      --panel-2: #eaf0f6;
+      --border: rgba(15, 23, 42, 0.13);
+      --border-strong: rgba(2, 132, 199, 0.45);
+      --ink: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --teal: #0d9488;
+      --warn: #d97706;
+      --ok: #059669;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--ink);
+      font-family: var(--sans);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      min-height: 100vh;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 14px 16px;
+      gap: 12px;
+    }
+
+    .topbar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-title { font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; }
+    .brand-sub { font-family: var(--mono); font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+
+    .seg {
+      display: inline-flex;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+    .seg button[aria-pressed='true'] {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr) 290px;
+      gap: 12px;
+      min-height: 0;
+    }
+    @media (max-width: 1020px) { .workspace { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .panel-head {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    .body { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+
+    .speed-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 14px 12px;
+      text-align: center;
+    }
+    .speed-num { font-family: var(--mono); font-size: 40px; font-weight: 700; line-height: 1; color: var(--accent); }
+    .speed-unit { font-family: var(--mono); font-size: 10.5px; color: var(--muted); margin-top: 4px; }
+
+    .kv {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 9px 11px;
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+    .kv span { color: var(--muted); }
+
+    .schematic-stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      min-height: 430px;
+    }
+
+    .veh-svg { width: 100%; max-width: 460px; height: auto; display: block; }
+    .zone-hit { cursor: pointer; }
+
+    .lidar-wave {
+      animation: lidar-scan 2.4s ease-in-out infinite;
+    }
+
+    @keyframes lidar-scan {
+      0%, 100% { opacity: 0.2; }
+      50% { opacity: 0.55; }
+    }
+
+    [data-paused='true'] .lidar-wave {
+      animation-play-state: paused !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .lidar-wave { animation: none !important; }
+    }
+
+    .zone-btn {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--ink);
+      padding: 9px 10px;
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .zone-btn[aria-selected='true'] {
+      border-color: var(--border-strong);
+      background: var(--accent-soft);
+    }
+
+    .action-btn {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 9px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <div class="brand-title">FLEET-09 // VEHICLE TELEMETRY TRACKER</div>
+        <div class="brand-sub" id="veh-sub">UNIT EV-409 · ROUTE SEOUL-RING-04 · ALL SENSORS NOMINAL</div>
+      </div>
+      <div class="seg" role="group" aria-label="주행 모드">
+        <button type="button" data-drive="eco" aria-pressed="false">ECO</button>
+        <button type="button" data-drive="auto" aria-pressed="true">AUTONOMOUS</button>
+        <button type="button" data-drive="sport" aria-pressed="false">SPORT</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="panel">
+        <div class="panel-head"><span>LIVE DRIVE METRICS</span><span id="mode-lbl">AUTO</span></div>
+        <div class="body">
+          <div class="speed-card">
+            <div class="speed-num" id="spd-num">84</div>
+            <div class="speed-unit">KM/H · CRUISE LOCK</div>
+          </div>
+          <div class="kv"><span>BATTERY SOC</span><strong id="k-soc">82%</strong></div>
+          <div class="kv"><span>EST. RANGE</span><strong id="k-rng">394 km</strong></div>
+          <div class="kv"><span>PACK TEMP</span><strong id="k-tmp">34.2 °C</strong></div>
+          <div class="kv"><span>MOTOR OUTPUT</span><strong id="k-kw">68 kW</strong></div>
+          <div class="kv"><span>TIRE AVG</span><strong id="k-psi">36.4 PSI</strong></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><span>TOP-DOWN SENSOR SCHEMATIC</span><span>CLICK ZONE TO INSPECT</span></div>
+        <div class="schematic-stage">
+          <svg class="veh-svg" viewBox="0 0 420 460" aria-label="차량 센서 스키매틱">
+            <!-- Forward LiDAR cone -->
+            <path d="M 210 118 L 105 18 A 150 150 0 0 1 315 18 Z" fill="var(--accent)" class="lidar-wave" />
+            <path d="M 210 118 L 145 48 A 95 95 0 0 1 275 48 Z" fill="none" stroke="var(--accent)" stroke-dasharray="4 4" stroke-width="1.2" />
+
+            <!-- Chassis wireframe -->
+            <rect x="132" y="105" width="156" height="295" rx="44" fill="var(--panel-2)" stroke="var(--border-strong)" stroke-width="1.6" />
+            <rect x="150" y="155" width="120" height="175" rx="18" fill="none" stroke="var(--border)" stroke-width="1.2" />
+
+            <!-- Clickable Sensor Zones -->
+            <g class="zone-hit" data-zone="lidar">
+              <circle cx="210" cy="118" r="14" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5" />
+              <circle cx="210" cy="118" r="4" fill="var(--accent)" />
+              <text x="234" y="122" fill="var(--ink)" font-family="var(--mono)" font-size="10">LIDAR</text>
+            </g>
+
+            <g class="zone-hit" data-zone="battery">
+              <rect x="166" y="185" width="88" height="120" rx="8" fill="var(--accent-soft)" stroke="var(--teal)" stroke-width="1.5" />
+              <text x="210" y="250" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="11" font-weight="700">PACK 82%</text>
+            </g>
+
+            <g class="zone-hit" data-zone="motor">
+              <rect x="160" y="330" width="100" height="36" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5" />
+              <text x="210" y="352" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="10">DUAL MOTOR</text>
+            </g>
+
+            <g class="zone-hit" data-zone="tires">
+              <rect x="114" y="138" width="16" height="46" rx="4" fill="var(--panel)" stroke="var(--ok)" stroke-width="1.5" />
+              <rect x="290" y="138" width="16" height="46" rx="4" fill="var(--panel)" stroke="var(--ok)" stroke-width="1.5" />
+              <rect x="114" y="318" width="16" height="46" rx="4" fill="var(--panel)" stroke="var(--ok)" stroke-width="1.5" />
+              <rect x="290" y="318" width="16" height="46" rx="4" fill="var(--panel)" stroke="var(--ok)" stroke-width="1.5" />
+              <text x="108" y="165" text-anchor="end" fill="var(--muted)" font-family="var(--mono)" font-size="10">36.5</text>
+              <text x="312" y="165" fill="var(--muted)" font-family="var(--mono)" font-size="10">36.4</text>
+              <text x="108" y="345" text-anchor="end" fill="var(--muted)" font-family="var(--mono)" font-size="10">36.2</text>
+              <text x="312" y="345" fill="var(--muted)" font-family="var(--mono)" font-size="10">36.5</text>
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="panel-head"><span>SUBSYSTEM INSPECTOR</span><span id="diag-status" style="color:var(--ok)">PASS</span></div>
+        <div class="body">
+          <div style="background:var(--panel-2);border:1px solid var(--border);padding:12px;">
+            <div style="font-family:var(--mono);font-size:10px;color:var(--accent);" id="z-code">ZONE · LIDAR</div>
+            <div style="font-size:15px;font-weight:650;margin:4px 0 6px;" id="z-title">전방 LiDAR · 레이더 어레이</div>
+            <div style="font-size:12px;color:var(--muted);line-height:1.5;" id="z-desc">200m 전방 포인트 클라우드 스캔 정상. 차선 유지 및 장애물 회피 락온 상태.</div>
+          </div>
+
+          <button type="button" class="zone-btn" data-zone-btn="lidar" aria-selected="true"><span>LIDAR ARRAY</span><span style="color:var(--ok)">20 Hz</span></button>
+          <button type="button" class="zone-btn" data-zone-btn="battery" aria-selected="false"><span>HV BATTERY PACK</span><span style="color:var(--teal)">398 V</span></button>
+          <button type="button" class="zone-btn" data-zone-btn="motor" aria-selected="false"><span>DUAL DRIVE UNIT</span><span style="color:var(--accent)">94% EFF</span></button>
+          <button type="button" class="zone-btn" data-zone-btn="tires" aria-selected="false"><span>TPMS 4-WHEEL</span><span style="color:var(--ok)">36.4 PSI</span></button>
+
+          <button type="button" class="action-btn" id="diag-btn">RUN FULL DIAGNOSTIC</button>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let motionPlaying = params.get('motion') ? params.get('motion') !== 'pause' : !reducedMotion;
+
+    function applyTheme(t) {
+      document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
+    }
+    if (params.get('theme')) applyTheme(params.get('theme'));
+
+    const MODES = {
+      eco: { label: 'ECO', baseSpd: 68, kw: 42, rng: 432, temp: 31.4 },
+      auto: { label: 'AUTO', baseSpd: 84, kw: 68, rng: 394, temp: 34.2 },
+      sport: { label: 'SPORT', baseSpd: 118, kw: 136, rng: 326, temp: 41.8 },
+    };
+
+    const ZONES = {
+      lidar: { code: 'ZONE · LIDAR', title: '전방 LiDAR · 레이더 어레이', desc: '200m 전방 포인트 클라우드 스캔 정상. 차선 유지 및 장애물 회피 락온 상태.' },
+      battery: { code: 'ZONE · HV PACK', title: '고전압 배터리 팩 (82% SOC)', desc: '셀 밸런싱 편차 0.012V 이내. 액체 냉각 루프 정상 순환 중.' },
+      motor: { code: 'ZONE · DUAL MOTOR', title: '전·후륜 듀얼 인버터 드라이브', desc: '회생 제동 효율 94%. 토크 벡터링 분배 F 38% / R 62%.' },
+      tires: { code: 'ZONE · TPMS', title: '4륜 타이어 공기압 · 마찰 센서', desc: '4륜 평균 36.4 PSI로 정상 범위 유지. 노면 접지 계수 0.88.' },
+    };
+
+    let driveMode = 'auto';
+    let selectedZone = 'lidar';
+    let tick = 0;
+    let liveTimer = 0;
+
+    function render() {
+      const m = MODES[driveMode];
+      const spd = Math.round(m.baseSpd + Math.sin(tick * 0.45) * 4);
+      const kw = Math.round(m.kw + Math.cos(tick * 0.5) * 6);
+      document.getElementById('mode-lbl').textContent = m.label;
+      document.getElementById('spd-num').textContent = String(spd);
+      document.getElementById('k-kw').textContent = `${kw} kW`;
+      document.getElementById('k-rng').textContent = `${m.rng} km`;
+      document.getElementById('k-tmp').textContent = `${m.temp.toFixed(1)} °C`;
+
+      const z = ZONES[selectedZone];
+      document.getElementById('z-code').textContent = z.code;
+      document.getElementById('z-title').textContent = z.title;
+      document.getElementById('z-desc').textContent = z.desc;
+      document.querySelectorAll('[data-zone-btn]').forEach((b) => {
+        b.setAttribute('aria-selected', String(b.dataset.zoneBtn === selectedZone));
+      });
+    }
+
+    function setMotionPlaying(playing) {
+      motionPlaying = Boolean(playing);
+      if (motionPlaying) delete document.documentElement.dataset.paused;
+      else document.documentElement.dataset.paused = 'true';
+
+      clearInterval(liveTimer);
+      liveTimer = 0;
+      if (motionPlaying && !reducedMotion) {
+        liveTimer = setInterval(() => {
+          tick += 1;
+          render();
+        }, 420);
+      }
+    }
+
+    window.addEventListener('message', (e) => {
+      if (!e.data) return;
+      if (e.data.type === 'vpa:set-theme') applyTheme(e.data.theme);
+      if (e.data.type === 'vpa:set-motion') setMotionPlaying(e.data.playing);
+    });
+
+    document.querySelectorAll('[data-drive]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        driveMode = btn.dataset.drive;
+        document.querySelectorAll('[data-drive]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-zone]').forEach((el) => {
+      el.addEventListener('click', () => {
+        selectedZone = el.dataset.zone;
+        render();
+      });
+    });
+    document.querySelectorAll('[data-zone-btn]').forEach((b) => {
+      b.addEventListener('click', () => {
+        selectedZone = b.dataset.zoneBtn;
+        render();
+      });
+    });
+
+    document.getElementById('diag-btn').addEventListener('click', () => {
+      const el = document.getElementById('diag-status');
+      el.textContent = 'SCANNING...';
+      setTimeout(() => { el.textContent = 'ALL OK'; }, 450);
+    });
+
+    render();
+    setMotionPlaying(motionPlaying);
+  </script>
+</body>
+</html>
