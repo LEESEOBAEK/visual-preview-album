@@ -1,0 +1,21 @@
+{
+  "title": "Obsidian Signal System",
+  "subtitle": "고대비 다크 서피스, 1px 정밀 그리드, 모노스페이스 텔레메트리 중심의 개발자·프로 툴 테마",
+  "scale": "theme",
+  "tags": ["dark", "devtools", "precision", "monospace"],
+  "defaultAppearance": "dark",
+  "supportsThemeSync": true,
+  "viewportWidth": 1280,
+  "viewportHeight": 800,
+  "notes": "IDE, 분석 툴, AI 오케스트레이션 콘솔처럼 밀도 높은 정보를 빠르게 판독해야 하는 도구를 위한 정밀 UI 테마. 네온 남발 대신 시안/에메랄드 상태 시그널만 선별적으로 사용합니다.",
+  "tokens": [
+    { "name": "--obs-bg", "value": "#0B0D10", "kind": "color" },
+    { "name": "--obs-panel", "value": "#12151B", "kind": "color" },
+    { "name": "--obs-border", "value": "rgba(255,255,255,0.09)", "kind": "color" },
+    { "name": "--signal-cyan", "value": "#22D3EE", "kind": "color" },
+    { "name": "--signal-ok", "value": "#34D399", "kind": "color" },
+    { "name": "--font-mono", "value": "'JetBrains Mono', ui-monospace, monospace", "kind": "font" },
+    { "name": "--radius-ui", "value": "8px", "kind": "metric" }
+  ],
+  "prompt": "Obsidian Signal 다크 프로 툴 테마로 UI를 설계해줘. 배경은 #0B0D10, 패널은 #12151B, 구분선은 1px rgba(255,255,255,0.09)로 정밀하게 잡고, 상태 표시와 핵심 인터랙션에만 시안(#22D3EE)과 에메랄드(#34D399) 시그널을 사용해. 수치와 단축키는 모노스페이스 고정폭으로 정렬해줘."
+}

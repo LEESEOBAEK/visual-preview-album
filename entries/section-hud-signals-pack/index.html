@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="ko" data-theme="dark" data-state="scanning">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HUD Loaders &amp; Warnings Pack</title>
+  <style>
+    :root,
+    [data-theme='dark'] {
+      --bg: #070b11;
+      --grid: rgba(148, 179, 214, 0.055);
+      --surface: #0d141f;
+      --surface-2: #121c2b;
+      --border: rgba(148, 179, 214, 0.16);
+      --ink: #e6f1ff;
+      --muted: #7a93b2;
+      --track: rgba(148, 179, 214, 0.14);
+      --cyan: #38bdf8;
+      --teal: #2dd4bf;
+      --amber: #f59e0b;
+      --coral: #fb7185;
+      --emerald: #34d399;
+      --active: #38bdf8;
+      --active-soft: rgba(56, 189, 248, 0.15);
+      --stripe-a: rgba(245, 158, 11, 0.18);
+      --stripe-b: rgba(245, 158, 11, 0.03);
+      --mono: 'JetBrains Mono', 'SFMono-Regular', ui-monospace, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    }
+
+    [data-theme='light'] {
+      --bg: #f3f5f8;
+      --grid: rgba(15, 23, 42, 0.05);
+      --surface: #ffffff;
+      --surface-2: #ebf0f6;
+      --border: rgba(15, 23, 42, 0.12);
+      --ink: #0f172a;
+      --muted: #475569;
+      --track: rgba(15, 23, 42, 0.11);
+      --cyan: #0284c7;
+      --teal: #0d9488;
+      --amber: #d97706;
+      --coral: #e11d48;
+      --emerald: #059669;
+      --active: #0284c7;
+      --active-soft: rgba(2, 132, 199, 0.12);
+      --stripe-a: rgba(217, 119, 6, 0.16);
+      --stripe-b: rgba(217, 119, 6, 0.03);
+    }
+
+    [data-state='idle'] { --active: var(--muted); --active-soft: rgba(122, 147, 178, 0.14); }
+    [data-state='scanning'] { --active: var(--cyan); --active-soft: rgba(56, 189, 248, 0.15); }
+    [data-state='processing'] { --active: var(--teal); --active-soft: rgba(45, 212, 191, 0.15); }
+    [data-state='warning'] { --active: var(--amber); --active-soft: rgba(245, 158, 11, 0.18); }
+    [data-state='locked'] { --active: var(--emerald); --active-soft: rgba(52, 211, 153, 0.16); }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 28px 28px;
+      color: var(--ink);
+      font-family: var(--sans);
+      padding: 24px 28px 32px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 720px) { body { padding: 14px 12px 24px; } }
+
+    .shell {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 14px 18px;
+      position: relative;
+    }
+
+    .topbar::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: var(--active);
+      transition: background 180ms ease;
+    }
+
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      color: var(--active);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    h1 { margin: 4px 0 0; font-size: 18px; font-weight: 650; letter-spacing: -0.02em; }
+
+    .state-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .state-bar {
+      display: inline-flex;
+      flex-wrap: wrap;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .state-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 6px 10px;
+      cursor: pointer;
+      letter-spacing: 0.05em;
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .state-btn[aria-pressed='true'] {
+      background: var(--active-soft);
+      color: var(--active);
+      font-weight: 700;
+    }
+
+    .cycle-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 8px 11px;
+      cursor: pointer;
+    }
+    .cycle-btn[aria-pressed='true'] {
+      border-color: var(--active);
+      color: var(--active);
+      background: var(--active-soft);
+    }
+
+    .section-label {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .row-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 860px) { .row-grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+      transition: border-color 180ms ease;
+    }
+
+    [data-state='warning'] .panel.warn-reactive {
+      border-color: var(--amber);
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .panel-code {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--active);
+      letter-spacing: 0.1em;
+    }
+
+    .panel-name { font-size: 13.5px; font-weight: 600; margin-top: 2px; }
+
+    .stage-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      min-height: 148px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stage-caption {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    /* Loader 1: Orbital Reticle */
+    @keyframes orbit-cw { to { transform: rotate(360deg); } }
+    @keyframes orbit-ccw { to { transform: rotate(-360deg); } }
+    .orb-cw { transform-origin: 60px 60px; animation: orbit-cw 3.6s linear infinite; }
+    .orb-ccw { transform-origin: 60px 60px; animation: orbit-ccw 5.2s linear infinite; }
+    [data-state='idle'] .orb-cw,
+    [data-state='idle'] .orb-ccw { animation-duration: 14s; opacity: 0.45; }
+    [data-state='processing'] .orb-cw { animation-duration: 1.5s; }
+    [data-state='locked'] .orb-cw,
+    [data-state='locked'] .orb-ccw { animation-play-state: paused; }
+
+    /* Loader 2: Segmented Packet Matrix */
+    .packet-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 4px;
+      width: 100%;
+      max-width: 260px;
+    }
+    .pkt-cell {
+      height: 16px;
+      background: var(--track);
+      transition: background 140ms ease, opacity 140ms ease;
+    }
+    .pkt-cell.lit { background: var(--active); }
+    .pkt-cell.dim { background: var(--active); opacity: 0.35; }
+
+    /* Loader 3: Dual-Wave Scan Bar */
+    .scan-track {
+      width: 100%;
+      max-width: 260px;
+      height: 10px;
+      background: var(--track);
+      position: relative;
+      overflow: hidden;
+    }
+    .scan-beam {
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 38%;
+      background: var(--active);
+      animation: beam-sweep 1.8s ease-in-out infinite alternate;
+    }
+    @keyframes beam-sweep {
+      from { left: 0%; }
+      to { left: 62%; }
+    }
+    [data-state='idle'] .scan-beam { width: 12%; left: 44%; animation: none; opacity: 0.5; }
+    [data-state='locked'] .scan-beam { width: 100%; left: 0; animation: none; }
+    [data-state='processing'] .scan-beam { animation-duration: 0.85s; }
+
+    /* Warning 1: Hazard Chevron Banner */
+    .hazard-banner {
+      width: 100%;
+      border: 1px solid var(--active);
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--stripe-a),
+        var(--stripe-a) 10px,
+        var(--stripe-b) 10px,
+        var(--stripe-b) 20px
+      );
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    [data-state='idle'] .hazard-banner,
+    [data-state='scanning'] .hazard-banner,
+    [data-state='processing'] .hazard-banner,
+    [data-state='locked'] .hazard-banner {
+      background: var(--active-soft);
+    }
+
+    .hazard-title {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--active);
+      letter-spacing: 0.08em;
+    }
+    .hazard-desc {
+      margin: 0;
+      font-size: 12px;
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    .ack-btn {
+      align-self: flex-start;
+      border: 1px solid var(--active);
+      background: var(--surface);
+      color: var(--active);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      padding: 4px 9px;
+      cursor: pointer;
+    }
+
+    /* Warning 2: Hex Signal Beacon */
+    @keyframes beacon-pulse {
+      0% { transform: scale(0.88); opacity: 0.85; }
+      100% { transform: scale(1.26); opacity: 0; }
+    }
+    .beacon-ring {
+      transform-origin: 60px 60px;
+      animation: beacon-pulse 1.8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+    }
+    [data-state='idle'] .beacon-ring,
+    [data-state='locked'] .beacon-ring { animation: none; opacity: 0.25; }
+    [data-state='warning'] .beacon-ring { animation-duration: 0.95s; }
+
+    /* Warning 3: Interlock Log */
+    .log-list {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      background: var(--surface);
+      border-left: 2px solid var(--border);
+    }
+    .log-item.latest { border-left-color: var(--active); color: var(--ink); }
+    .log-ts { color: var(--muted); }
+
+    [data-paused='true'] *,
+    [data-paused='true'] *::before,
+    [data-paused='true'] *::after {
+      animation-play-state: paused !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">
+          <span>SECTION · HUD LOADERS &amp; WARNINGS PACK</span>
+          <span id="state-code">[STATE: SCANNING]</span>
+        </div>
+        <h1>상태 머신 연동 로더 · 경고 시그널 팩</h1>
+      </div>
+      <div class="state-controls">
+        <div class="state-bar" role="group" aria-label="시스템 상태 전환">
+          <button type="button" class="state-btn" data-set-state="idle" aria-pressed="false">IDLE</button>
+          <button type="button" class="state-btn" data-set-state="scanning" aria-pressed="true">SCANNING</button>
+          <button type="button" class="state-btn" data-set-state="processing" aria-pressed="false">PROCESSING</button>
+          <button type="button" class="state-btn" data-set-state="warning" aria-pressed="false">WARNING</button>
+          <button type="button" class="state-btn" data-set-state="locked" aria-pressed="false">LOCKED</button>
+        </div>
+        <button type="button" class="cycle-btn" id="auto-cycle" aria-pressed="false">AUTO CYCLE</button>
+      </div>
+    </header>
+
+    <div class="section-label">01 / ACTIVE LOADERS · 상태 연동 진행 시그널</div>
+    <section class="row-grid">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-code">LDR-01 · ORBITAL RETICLE</div>
+            <div class="panel-name">위상 동기 스피너</div>
+          </div>
+          <span class="panel-code" id="ldr1-rate">3.6s</span>
+        </div>
+        <div class="stage-box">
+          <svg width="116" height="116" viewBox="0 0 120 120" aria-label="위상 동기 스피너">
+            <circle cx="60" cy="60" r="48" fill="none" stroke="var(--track)" stroke-width="1.5" />
+            <g class="orb-cw">
+              <circle cx="60" cy="60" r="48" fill="none" stroke="var(--active)" stroke-width="2.5" stroke-dasharray="54 248" stroke-linecap="butt" />
+              <circle cx="60" cy="12" r="3" fill="var(--active)" />
+            </g>
+            <g class="orb-ccw">
+              <circle cx="60" cy="60" r="34" fill="none" stroke="var(--active)" stroke-width="1.5" stroke-dasharray="16 14" opacity="0.7" />
+            </g>
+            <circle cx="60" cy="60" r="18" fill="var(--surface)" stroke="var(--border)" stroke-width="1" />
+            <text id="ldr1-txt" x="60" y="63" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="9.5" font-weight="700">SCAN</text>
+          </svg>
+        </div>
+        <div class="stage-caption"><span>CADENCE</span><strong id="ldr1-cap">SWEEP ACTIVE</strong></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-code">LDR-02 · PACKET MATRIX</div>
+            <div class="panel-name">세그먼트 패킷 버퍼</div>
+          </div>
+          <span class="panel-code" id="ldr2-pct">58%</span>
+        </div>
+        <div class="stage-box" style="gap:14px;">
+          <div class="packet-grid" id="packet-grid" aria-label="세그먼트 패킷 진행률"></div>
+          <div style="font-family:var(--mono);font-size:11px;color:var(--muted)" id="ldr2-sub">SYNCING 24 CHANNELS...</div>
+        </div>
+        <div class="stage-caption"><span>BUFFER</span><strong id="ldr2-cap">14 / 24 CELLS</strong></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-code">LDR-03 · PHASE SCAN BAR</div>
+            <div class="panel-name">양방향 캘리브레이션 바</div>
+          </div>
+          <span class="panel-code" id="ldr3-mode">LINEAR</span>
+        </div>
+        <div class="stage-box" style="gap:16px;">
+          <div class="scan-track"><div class="scan-beam"></div></div>
+          <div style="display:flex;justify-content:space-between;width:100%;max-width:260px;font-family:var(--mono);font-size:10px;color:var(--muted);">
+            <span>0.00</span><span>0.25</span><span>0.50</span><span>0.75</span><span>1.00</span>
+          </div>
+        </div>
+        <div class="stage-caption"><span>VECTOR</span><strong id="ldr3-cap">BI-DIRECTIONAL</strong></div>
+      </article>
+    </section>
+
+    <div class="section-label">02 / WARNINGS &amp; INTERLOCK SIGNALS · 경고 및 확인 모듈</div>
+    <section class="row-grid">
+      <article class="panel warn-reactive">
+        <div class="panel-head">
+          <div>
+            <div class="panel-code">WRN-01 · HAZARD BANNER</div>
+            <div class="panel-name">임계치 경고 배너</div>
+          </div>
+          <span class="panel-code" id="wrn1-badge">STANDBY</span>
+        </div>
+        <div class="stage-box">
+          <div class="hazard-banner">
+            <div class="hazard-title" id="wrn1-title">TELEMETRY SCANNING</div>
+            <p class="hazard-desc" id="wrn1-desc">채널 무결성을 스캔 중입니다. WARNING 상태로 전환하면 해저드 쉐브론 경고 패턴이 활성화됩니다.</p>
+            <button type="button" class="ack-btn" id="ack-btn">ACKNOWLEDGE</button>
+          </div>
+        </div>
+        <div class="stage-caption"><span>INTERVENTION</span><strong id="wrn1-cap">AUTO-CLEAR</strong></div>
+      </article>
+
+      <article class="panel warn-reactive">
+        <div class="panel-head">
+          <div>
+            <div class="panel-code">WRN-02 · HEX BEACON</div>
+            <div class="panel-name">육각 상태 비콘</div>
+          </div>
+          <span class="panel-code" id="wrn2-badge">PULSE</span>
+        </div>
+        <div class="stage-box">
+          <svg width="116" height="116" viewBox="0 0 120 120" aria-label="육각 상태 비콘">
+            <polygon class="beacon-ring" points="60,12 102,36 102,84 60,108 18,84 18,36" fill="none" stroke="var(--active)" stroke-width="2" />
+            <polygon points="60,22 93,41 93,79 60,98 27,79 27,41" fill="var(--active-soft)" stroke="var(--active)" stroke-width="1.8" />
+            <text id="wrn2-icon" x="60" y="66" text-anchor="middle" fill="var(--active)" font-family="var(--mono)" font-size="22" font-weight="700">◎</text>
+          </svg>
+        </div>
+        <div class="stage-caption"><span>SIGNAL</span><strong id="wrn2-cap">NOMINAL PULSE</strong></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-code">WRN-03 · STATE LOG</div>
+            <div class="panel-name">인터락 전이 이력</div>
+          </div>
+          <span class="panel-code">LIVE</span>
+        </div>
+        <div class="stage-box" style="justify-content:flex-start;">
+          <div class="log-list" id="log-list">
+            <div class="log-item latest"><span>STATE → SCANNING</span><span class="log-ts">00:00.0</span></div>
+            <div class="log-item"><span>BUS HANDSHAKE OK</span><span class="log-ts">INIT</span></div>
+            <div class="log-item"><span>HUD SIGNALS READY</span><span class="log-ts">BOOT</span></div>
+          </div>
+        </div>
+        <div class="stage-caption"><span>HISTORY</span><strong id="wrn3-cap">3 EVENTS</strong></div>
+      </article>
+    </section>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const isThumb = params.get('preview') === 'thumb';
+    if (isThumb) document.documentElement.dataset.preview = 'thumb';
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let motionPlaying = params.get('motion') ? params.get('motion') !== 'pause' : !reducedMotion;
+
+    function applyTheme(t) {
+      document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
+    }
+    if (params.get('theme')) applyTheme(params.get('theme'));
+    window.addEventListener('message', (e) => {
+      if (!e.data) return;
+      if (e.data.type === 'vpa:set-theme') applyTheme(e.data.theme);
+      if (e.data.type === 'vpa:set-motion') setMotionPlaying(e.data.playing);
+    });
+
+    const STATES = ['idle', 'scanning', 'processing', 'warning', 'locked'];
+    const META = {
+      idle: {
+        short: 'IDLE', rate: '14.0s', cap1: 'LOW POWER', pct: '16%', cells: 4, sub: 'STANDBY · AWAITING TRIGGER',
+        mode: 'HOLD', cap3: 'CENTERED', wBadge: 'CLEAR', wTitle: 'SYSTEM STANDBY',
+        wDesc: '모든 채널이 대기 상태입니다. SCANNING 또는 WARNING을 눌러 시그널 전이를 확인하세요.',
+        wCap: 'NO ACTION', icon: '—', bBadge: 'DORMANT', bCap: 'STATIC'
+      },
+      scanning: {
+        short: 'SCAN', rate: '3.6s', cap1: 'SWEEP ACTIVE', pct: '58%', cells: 14, sub: 'SCANNING 24 TELEMETRY NODES...',
+        mode: 'SWEEP', cap3: 'BI-DIRECTIONAL', wBadge: 'ACTIVE', wTitle: 'TELEMETRY SCANNING',
+        wDesc: '채널 무결성을 스캔 중입니다. WARNING 상태로 전환하면 해저드 쉐브론 경고 패턴이 활성화됩니다.',
+        wCap: 'MONITORING', icon: '◎', bBadge: 'PULSE', bCap: 'NOMINAL PULSE'
+      },
+      processing: {
+        short: 'PROC', rate: '1.5s', cap1: 'HIGH CADENCE', pct: '83%', cells: 20, sub: 'COMPILING VECTOR PACKETS...',
+        mode: 'BURST', cap3: 'FAST SWEEP', wBadge: 'BUSY', wTitle: 'PIPELINE PROCESSING',
+        wDesc: '고속 패킷 처리가 진행 중입니다. 스레드 경합 없이 버퍼가 순차적으로 채워집니다.',
+        wCap: 'IN FLIGHT', icon: '⚡', bBadge: 'SYNC', bCap: 'RAPID CADENCE'
+      },
+      warning: {
+        short: 'WARN', rate: '3.6s', cap1: 'CAUTION', pct: '92%', cells: 22, sub: 'THRESHOLD EXCEEDED ON CH-04',
+        mode: 'ALERT', cap3: 'OVERLOAD', wBadge: 'ALERT', wTitle: 'WARNING · THERMAL MARGIN LOW',
+        wDesc: '임계치 초과가 감지되었습니다. ACKNOWLEDGE를 눌러 수동 확인 후 LOCKED 상태로 복구할 수 있습니다.',
+        wCap: 'OPERATOR ACK', icon: '!', bBadge: 'URGENT', bCap: 'HIGH ALERT'
+      },
+      locked: {
+        short: 'LOCK', rate: 'PAUSED', cap1: 'PHASE LOCKED', pct: '100%', cells: 24, sub: 'ALL 24 CHANNELS VERIFIED',
+        mode: 'SOLID', cap3: 'FULL LOCK', wBadge: 'VERIFIED', wTitle: 'TARGET LOCKED · NOMINAL',
+        wDesc: '모든 시그널과 인터락 검증이 완료되어 안정 잠금(Locked) 상태에 진입했습니다.',
+        wCap: 'VERIFIED OK', icon: '✓', bBadge: 'LOCKED', bCap: 'STEADY ON'
+      }
+    };
+
+    const grid = document.getElementById('packet-grid');
+    const cells = [];
+    for (let i = 0; i < 24; i++) {
+      const d = document.createElement('div');
+      d.className = 'pkt-cell';
+      grid.appendChild(d);
+      cells.push(d);
+    }
+
+    let currentState = 'scanning';
+    let eventCount = 3;
+    let tickStep = 0;
+    let cycleTimer = 0;
+    let packetTimer = 0;
+    const startTs = performance.now();
+
+    function renderPackets() {
+      const m = META[currentState];
+      cells.forEach((c, idx) => {
+        c.className = 'pkt-cell';
+        if (currentState === 'scanning' || currentState === 'processing') {
+          const head = (tickStep + idx) % 24;
+          if (idx < m.cells) c.classList.add(head % 6 === 0 ? 'dim' : 'lit');
+        } else {
+          if (idx < m.cells) c.classList.add('lit');
+        }
+      });
+    }
+
+    function pushLog(msg) {
+      eventCount += 1;
+      const elapsed = ((performance.now() - startTs) / 1000).toFixed(1).padStart(4, '0');
+      const list = document.getElementById('log-list');
+      list.querySelectorAll('.log-item').forEach((el) => el.classList.remove('latest'));
+      const item = document.createElement('div');
+      item.className = 'log-item latest';
+      item.innerHTML = `<span>${msg}</span><span class="log-ts">+${elapsed}s</span>`;
+      list.prepend(item);
+      while (list.children.length > 4) list.lastElementChild.remove();
+      document.getElementById('wrn3-cap').textContent = `${eventCount} EVENTS`;
+    }
+
+    function setState(next, logIt = true) {
+      currentState = next;
+      document.documentElement.dataset.state = next;
+      const m = META[next];
+      document.getElementById('state-code').textContent = `[STATE: ${next.toUpperCase()}]`;
+      document.querySelectorAll('[data-set-state]').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.setState === next));
+      });
+      document.getElementById('ldr1-rate').textContent = m.rate;
+      document.getElementById('ldr1-txt').textContent = m.short;
+      document.getElementById('ldr1-cap').textContent = m.cap1;
+      document.getElementById('ldr2-pct').textContent = m.pct;
+      document.getElementById('ldr2-sub').textContent = m.sub;
+      document.getElementById('ldr2-cap').textContent = `${m.cells} / 24 CELLS`;
+      document.getElementById('ldr3-mode').textContent = m.mode;
+      document.getElementById('ldr3-cap').textContent = m.cap3;
+      document.getElementById('wrn1-badge').textContent = m.wBadge;
+      document.getElementById('wrn1-title').textContent = m.wTitle;
+      document.getElementById('wrn1-desc').textContent = m.wDesc;
+      document.getElementById('wrn1-cap').textContent = m.wCap;
+      document.getElementById('wrn2-icon').textContent = m.icon;
+      document.getElementById('wrn2-badge').textContent = m.bBadge;
+      document.getElementById('wrn2-cap').textContent = m.bCap;
+      renderPackets();
+      if (logIt) pushLog(`STATE → ${next.toUpperCase()}`);
+    }
+
+    document.querySelectorAll('[data-set-state]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        clearInterval(cycleTimer);
+        cycleTimer = 0;
+        document.getElementById('auto-cycle').setAttribute('aria-pressed', 'false');
+        setState(btn.dataset.setState);
+      });
+    });
+
+    document.getElementById('ack-btn').addEventListener('click', () => {
+      pushLog('OPERATOR ACK RECEIVED');
+      if (currentState === 'warning') setState('locked');
+    });
+
+    const cycleBtn = document.getElementById('auto-cycle');
+    cycleBtn.addEventListener('click', () => {
+      if (cycleTimer) {
+        clearInterval(cycleTimer);
+        cycleTimer = 0;
+        cycleBtn.setAttribute('aria-pressed', 'false');
+      } else {
+        if (!motionPlaying) setMotionPlaying(true);
+        cycleBtn.setAttribute('aria-pressed', 'true');
+        cycleTimer = setInterval(() => {
+          const idx = (STATES.indexOf(currentState) + 1) % STATES.length;
+          setState(STATES[idx]);
+        }, 1800);
+      }
+    });
+
+    function setMotionPlaying(playing) {
+      motionPlaying = Boolean(playing);
+      if (motionPlaying) delete document.documentElement.dataset.paused;
+      else document.documentElement.dataset.paused = 'true';
+
+      clearInterval(packetTimer);
+      packetTimer = 0;
+      if (!motionPlaying && cycleTimer) {
+        clearInterval(cycleTimer);
+        cycleTimer = 0;
+        cycleBtn.setAttribute('aria-pressed', 'false');
+      }
+      if (motionPlaying && !reducedMotion) {
+        packetTimer = setInterval(() => {
+          tickStep = (tickStep + 1) % 24;
+          renderPackets();
+        }, 220);
+      }
+    }
+
+    setState('scanning', false);
+    setMotionPlaying(motionPlaying);
+  </script>
+</body>
+</html>

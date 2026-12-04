@@ -1,0 +1,21 @@
+{
+  "title": "Editorial Paper System",
+  "subtitle": "따뜻한 지면 질감, 세리프 헤드라인, 1px 잉크 구분선 중심의 아카이브·매거진형 디자인 테마",
+  "scale": "theme",
+  "tags": ["editorial", "minimal", "warm", "typography"],
+  "defaultAppearance": "light",
+  "supportsThemeSync": true,
+  "viewportWidth": 1280,
+  "viewportHeight": 800,
+  "notes": "콘텐츠 읽기 경험과 브랜드 신뢰감을 강조하는 에디토리얼 톤. 강한 그라데이션이나 과한 그림자 대신 여백, 명조/산세리프 대비, 절제된 버밀리온 포인트 컬러로 위계를 잡습니다.",
+  "tokens": [
+    { "name": "--paper-bg", "value": "#FAF7F2", "kind": "color" },
+    { "name": "--paper-surface", "value": "#FFFFFF", "kind": "color" },
+    { "name": "--ink-primary", "value": "#1A1816", "kind": "color" },
+    { "name": "--ink-muted", "value": "#6B655D", "kind": "color" },
+    { "name": "--accent-vermilion", "value": "#C2410C", "kind": "color" },
+    { "name": "--font-display", "value": "Georgia, 'Noto Serif KR', serif", "kind": "font" },
+    { "name": "--radius-card", "value": "4px", "kind": "metric" }
+  ],
+  "prompt": "Warm Editorial Paper 디자인 테마로 UI를 구성해줘. 배경은 #FAF7F2, 본문 잉크는 #1A1816, 포인트 컬러는 #C2410C 하나만 절제해서 사용해. 그림자는 최소화하고 1px 헤어라인 구분선과 넓은 여백, 세리프 디스플레이 헤드라인과 깔끔한 산세리프 본문 대비로 위계를 만들어줘."
+}

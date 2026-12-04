@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Editorial Paper System</title>
+  <style>
+    :root {
+      --paper-bg: #faf7f2;
+      --paper-surface: #ffffff;
+      --paper-subtle: #f1ece3;
+      --ink: #1a1816;
+      --ink-muted: #6b655d;
+      --rule: rgba(26, 24, 22, 0.14);
+      --accent: #c2410c;
+      --accent-soft: rgba(194, 65, 12, 0.1);
+      --font-display: Georgia, 'Times New Roman', serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    }
+    [data-theme='dark'] {
+      --paper-bg: #171513;
+      --paper-surface: #201d1a;
+      --paper-subtle: #282420;
+      --ink: #f3efe9;
+      --ink-muted: #a69e94;
+      --rule: rgba(243, 239, 233, 0.14);
+      --accent: #ea580c;
+      --accent-soft: rgba(234, 88, 12, 0.18);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper-bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      padding: 40px 44px 56px;
+    }
+    .page { max-width: 1140px; margin: 0 auto; }
+    .masthead {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 14px;
+      margin-bottom: 32px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .kicker {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .issue { font-size: 12px; color: var(--ink-muted); font-family: var(--font-display); font-style: italic; }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 36px;
+      padding-bottom: 32px;
+      border-bottom: 1px solid var(--rule);
+    }
+    @media (max-width: 760px) { .hero-grid { grid-template-columns: 1fr; } body { padding: 24px 20px; } }
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 4.2vw, 52px);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      font-weight: 400;
+      margin: 10px 0 18px;
+    }
+    .lead { font-size: 16px; color: var(--ink-muted); max-width: 52ch; margin: 0 0 24px; }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 4px;
+      border: 1px solid var(--ink);
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 140ms ease;
+    }
+    .btn.primary { background: var(--ink); color: var(--paper-bg); }
+    .btn.accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn:hover { opacity: 0.86; }
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .swatch-card {
+      background: var(--paper-surface);
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      padding: 12px;
+    }
+    .swatch-fill { height: 52px; border-radius: 3px; border: 1px solid var(--rule); margin-bottom: 10px; }
+    .swatch-name { font-size: 12px; font-weight: 600; }
+    .swatch-hex { font-size: 11px; color: var(--ink-muted); font-family: ui-monospace, monospace; }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 30px 0 18px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .section-head h2 {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 400;
+      margin: 0;
+    }
+    .tabs { display: inline-flex; border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; }
+    .tab {
+      border: 0;
+      background: var(--paper-surface);
+      color: var(--ink-muted);
+      padding: 7px 14px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .tab.active { background: var(--ink); color: var(--paper-bg); }
+    .kit-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    @media (max-width: 760px) { .kit-grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--paper-surface);
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tag {
+      align-self: flex-start;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 3px;
+    }
+    .card h3 {
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-weight: 400;
+      margin: 2px 0 0;
+      line-height: 1.3;
+    }
+    .card p { margin: 0; font-size: 13.5px; color: var(--ink-muted); }
+    .input-row { display: flex; gap: 8px; margin-top: 6px; }
+    .input {
+      flex: 1;
+      padding: 8px 10px;
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      background: var(--paper-bg);
+      color: var(--ink);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <span class="kicker">Visual Theme · Specimen 01</span>
+      <span class="issue">Editorial Paper — Calm Authority &amp; Print Rhythm</span>
+    </header>
+
+    <section class="hero-grid">
+      <div>
+        <span class="kicker">Typography &amp; Surface</span>
+        <h1>종이 위의 활자처럼,<br/>오래 읽히는 디지털 지면.</h1>
+        <p class="lead">장식을 덜어내고 명조 헤드라인, 1px 잉크 구분선, 절제된 버밀리온 포인트 하나로 정보의 호흡과 신뢰감을 설계하는 테마입니다.</p>
+        <div class="btn-row">
+          <button class="btn primary" onclick="this.textContent='적용됨 ✓'">주요 액션 버튼</button>
+          <button class="btn accent" onclick="this.textContent='강조 선택됨'">버밀리온 포인트</button>
+          <button class="btn">보조 아웃라인</button>
+        </div>
+      </div>
+
+      <div class="swatch-grid">
+        <div class="swatch-card">
+          <div class="swatch-fill" style="background: var(--paper-bg)"></div>
+          <div class="swatch-name">Warm Paper</div>
+          <div class="swatch-hex">#FAF7F2</div>
+        </div>
+        <div class="swatch-card">
+          <div class="swatch-fill" style="background: var(--ink)"></div>
+          <div class="swatch-name">Editorial Ink</div>
+          <div class="swatch-hex">#1A1816</div>
+        </div>
+        <div class="swatch-card">
+          <div class="swatch-fill" style="background: var(--accent)"></div>
+          <div class="swatch-name">Vermilion</div>
+          <div class="swatch-hex">#C2410C</div>
+        </div>
+        <div class="swatch-card">
+          <div class="swatch-fill" style="background: var(--paper-subtle)"></div>
+          <div class="swatch-name">Linen Tint</div>
+          <div class="swatch-hex">#F1ECE3</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-head">
+      <h2>컴포넌트 톤 &amp; 밀도</h2>
+      <div class="tabs" id="density-tabs">
+        <button class="tab active" data-pad="20px">여유 (Editorial)</button>
+        <button class="tab" data-pad="14px">균형 (Standard)</button>
+      </div>
+    </div>
+
+    <section class="kit-grid">
+      <article class="card">
+        <span class="tag">Essay · 04 min</span>
+        <h3>여백이 정보의 위계를 만든다</h3>
+        <p>카드 그림자를 없애고 1px 테두리와 행간 1.6을 확보하면 긴 텍스트에서도 시선 피로가 줄어듭니다.</p>
+      </article>
+      <article class="card">
+        <span class="tag">Typography</span>
+        <h3>Display 48 / Body 15</h3>
+        <p>제목에는 세리프의 조형미를, 메타 정보와 UI 컨트롤에는 중립적인 산세리프를 배치해 대비를 줍니다.</p>
+      </article>
+      <article class="card">
+        <span class="tag">Interactive Input</span>
+        <h3>뉴스레터 · 메모 입력</h3>
+        <p>포커스 시 과한 글로우 대신 선명한 잉크 테두리로 상태를 전달합니다.</p>
+        <div class="input-row">
+          <input class="input" type="email" placeholder="name@studio.com" />
+          <button class="btn primary" onclick="this.textContent='완료'">구독</button>
+        </div>
+      </article>
+    </section>
+  </div>
+
+  <script>
+    function applyTheme(t) {
+      document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
+    }
+    const q = new URLSearchParams(location.search).get('theme');
+    if (q) applyTheme(q);
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'vpa:set-theme') applyTheme(e.data.theme);
+    });
+    document.querySelectorAll('#density-tabs .tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#density-tabs .tab').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.card').forEach((c) => { c.style.padding = btn.dataset.pad; });
+      });
+    });
+  </script>
+</body>
+</html>

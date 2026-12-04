@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Obsidian Signal System</title>
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --panel: #12151b;
+      --panel-2: #181c24;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-hi: rgba(255, 255, 255, 0.18);
+      --text: #eef1f6;
+      --muted: #8b93a4;
+      --cyan: #22d3ee;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    }
+    [data-theme='light'] {
+      --bg: #f3f5f8;
+      --panel: #ffffff;
+      --panel-2: #edf0f5;
+      --border: rgba(15, 23, 42, 0.1);
+      --border-hi: rgba(15, 23, 42, 0.22);
+      --text: #0f172a;
+      --muted: #64748b;
+      --cyan: #0891b2;
+      --ok: #059669;
+      --warn: #d97706;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      padding: 36px 40px 52px;
+      background-image: radial-gradient(circle at 18% 0%, rgba(34, 211, 238, 0.08), transparent 42%);
+    }
+    @media (max-width: 720px) { body { padding: 20px 16px; } }
+    .wrap { max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 10px var(--ok);
+      display: inline-block;
+      margin-right: 8px;
+    }
+    .mono { font-family: var(--mono); }
+    .cmd-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .kbd {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border-hi);
+      color: var(--text);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .panel-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      font-family: var(--mono);
+      display: flex;
+      justify-content: space-between;
+    }
+    .hero-title { margin: 0; font-size: 28px; letter-spacing: -0.03em; font-weight: 650; }
+    .hero-desc { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .metric {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .metric-label { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+    .metric-val { font-size: 22px; font-weight: 650; font-family: var(--mono); margin-top: 4px; }
+    .cyan { color: var(--cyan); }
+    .ok { color: var(--ok); }
+    .switch-list { display: flex; flex-direction: column; gap: 10px; }
+    .switch-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 14px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .toggle {
+      width: 40px; height: 22px; border-radius: 999px;
+      border: 1px solid var(--border-hi);
+      background: var(--bg);
+      position: relative;
+      cursor: pointer;
+      transition: background 150ms ease;
+    }
+    .toggle::after {
+      content: '';
+      position: absolute;
+      top: 2px; left: 2px;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: var(--muted);
+      transition: transform 150ms ease, background 150ms ease;
+    }
+    .toggle[aria-pressed='true'] { background: rgba(34, 211, 238, 0.22); border-color: var(--cyan); }
+    .toggle[aria-pressed='true']::after { transform: translateX(18px); background: var(--cyan); }
+    .pills { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+    }
+    .pill.ok { border-color: rgba(52, 211, 153, 0.4); color: var(--ok); }
+    .pill.cyan { border-color: rgba(34, 211, 238, 0.4); color: var(--cyan); }
+    .pill.warn { border-color: rgba(251, 191, 36, 0.4); color: var(--warn); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;font-size:13px;font-weight:600">
+        <span class="status-dot"></span>OBSIDIAN / SIGNAL · THEME 02
+      </div>
+      <div class="cmd-bar">
+        <span>Quick Command...</span>
+        <span class="kbd">⌘K</span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <div class="panel-title"><span>PRECISION INSTRUMENT UI</span><span>v2.4</span></div>
+        <h1 class="hero-title">정밀한 다크 서피스와<br/>선명한 상태 시그널.</h1>
+        <p class="hero-desc">고밀도 인터페이스에서도 노이즈 없이 숫자와 상태를 즉시 판독하도록 설계된 프로 툴 테마입니다. 1px 경계와 고정폭 숫자 정렬이 핵심입니다.</p>
+        <div class="metrics">
+          <div class="metric">
+            <div class="metric-label">P95 LATENCY</div>
+            <div class="metric-val cyan">14.2ms</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">UPTIME</div>
+            <div class="metric-val ok">99.98%</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">ACTIVE NODES</div>
+            <div class="metric-val">48 / 48</div>
+          </div>
+        </div>
+        <div class="pills">
+          <span class="pill ok">● READY</span>
+          <span class="pill cyan">◆ STREAMING</span>
+          <span class="pill warn">▲ RATE 78%</span>
+          <span class="pill">IDLE</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title"><span>TACTILE CONTROLS</span><span>INTERACTIVE</span></div>
+        <div class="switch-list">
+          <div class="switch-row">
+            <div>
+              <div style="font-weight:600">Strict Token Isolation</div>
+              <div class="mono" style="font-size:11px;color:var(--muted)">sandbox: iframe-scoped</div>
+            </div>
+            <button class="toggle" aria-pressed="true" onclick="this.setAttribute('aria-pressed', this.getAttribute('aria-pressed') !== 'true')"></button>
+          </div>
+          <div class="switch-row">
+            <div>
+              <div style="font-weight:600">Monospace Tabular Nums</div>
+              <div class="mono" style="font-size:11px;color:var(--muted)">font-variant-numeric: tabular-nums</div>
+            </div>
+            <button class="toggle" aria-pressed="true" onclick="this.setAttribute('aria-pressed', this.getAttribute('aria-pressed') !== 'true')"></button>
+          </div>
+          <div class="switch-row">
+            <div>
+              <div style="font-weight:600">Reduced Motion Guard</div>
+              <div class="mono" style="font-size:11px;color:var(--muted)">prefers-reduced-motion: tiered</div>
+            </div>
+            <button class="toggle" aria-pressed="false" onclick="this.setAttribute('aria-pressed', this.getAttribute('aria-pressed') !== 'true')"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function applyTheme(t) {
+      document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
+    }
+    const q = new URLSearchParams(location.search).get('theme');
+    if (q) applyTheme(q);
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'vpa:set-theme') applyTheme(e.data.theme);
+    });
+  </script>
+</body>
+</html>

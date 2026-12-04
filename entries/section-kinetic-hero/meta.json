@@ -1,0 +1,19 @@
+{
+  "title": "Kinetic Hero & Feature Bento",
+  "subtitle": "탭 전환에 따라 우측 프리뷰 스테이지가 즉시 반응하는 인터랙티브 랜딩 히어로·벤토 섹션 시안",
+  "scale": "section",
+  "tags": ["landing", "hero", "bento", "interactive"],
+  "defaultAppearance": "light",
+  "supportsThemeSync": true,
+  "viewportWidth": 1280,
+  "viewportHeight": 800,
+  "notes": "제품 첫인상(Above-the-Fold)에서 가치 제안과 실제 작동 화면을 동시에 전달하는 섹션 패턴. 3단계 워크플로우 탭을 누르면 스테이지 카드와 핵심 지표가 즉시 바뀝니다.",
+  "tokens": [
+    { "name": "--hero-bg", "value": "#F8FAFC", "kind": "color" },
+    { "name": "--hero-surface", "value": "#FFFFFF", "kind": "color" },
+    { "name": "--hero-brand", "value": "#2563EB", "kind": "color" },
+    { "name": "--hero-ink", "value": "#0F172A", "kind": "color" },
+    { "name": "--radius-bento", "value": "16px", "kind": "metric" }
+  ],
+  "prompt": "인터랙티브 랜딩 히어로 + 3열 벤토 섹션을 구현해줘. 상단 좌측에 가치 제안 카피와 워크플로우 전환 탭(설계/프리뷰/핸드오프), 우측에 선택된 탭에 따라 내용이 전환되는 라이브 프리뷰 카드 스테이지를 배치하고, 하단에 3개 핵심 가치를 16px 라운드 벤토 카드로 정렬해줘."
+}

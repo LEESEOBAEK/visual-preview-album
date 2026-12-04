@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Telemetry Core Console</title>
+  <style>
+    :root,
+    [data-theme='dark'] {
+      --bg: #070b11;
+      --grid: rgba(148, 179, 214, 0.05);
+      --panel: #0d141f;
+      --panel-2: #121c2b;
+      --border: rgba(148, 179, 214, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.42);
+      --ink: #e6f1ff;
+      --muted: #7a93b2;
+      --track: rgba(148, 179, 214, 0.14);
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --teal: #2dd4bf;
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.16);
+      --danger: #fb7185;
+      --danger-soft: rgba(251, 113, 133, 0.16);
+      --ok: #34d399;
+      --mono: 'JetBrains Mono', 'SFMono-Regular', ui-monospace, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    }
+
+    [data-theme='light'] {
+      --bg: #f2f5f9;
+      --grid: rgba(15, 23, 42, 0.045);
+      --panel: #ffffff;
+      --panel-2: #eaf0f6;
+      --border: rgba(15, 23, 42, 0.12);
+      --border-strong: rgba(2, 132, 199, 0.44);
+      --ink: #0f172a;
+      --muted: #475569;
+      --track: rgba(15, 23, 42, 0.11);
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.11);
+      --teal: #0d9488;
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.13);
+      --danger: #e11d48;
+      --danger-soft: rgba(225, 29, 72, 0.12);
+      --ok: #059669;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--ink);
+      font-family: var(--sans);
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .console {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 100vh;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 14px 16px;
+      gap: 12px;
+    }
+
+    .topbar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+    }
+    .brand-dot.fault { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+
+    .brand-title {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .brand-sub {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg button,
+    .action-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      padding: 5px 9px;
+      cursor: pointer;
+      letter-spacing: 0.05em;
+    }
+
+    .seg button[aria-pressed='true'] {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .action-btn {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--ink);
+    }
+    .action-btn:hover { border-color: var(--border-strong); color: var(--accent); }
+    .action-btn.danger-active {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .clock {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      padding: 0 6px;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr) 280px;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .rail,
+    .core-stage {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-header {
+      padding: 10px 13px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+    }
+
+    .panel-header strong { color: var(--accent); font-weight: 650; }
+
+    /* Left subsystem list */
+    .sub-list {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sub-item {
+      width: 100%;
+      text-align: left;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 10px 11px;
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+
+    .sub-item:hover { border-color: var(--border-strong); }
+    .sub-item[aria-selected='true'] {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .sub-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .sub-name { font-weight: 650; font-size: 12.5px; font-family: var(--sans); }
+    .sub-bar { height: 4px; background: var(--track); overflow: hidden; }
+    .sub-bar-fill { height: 100%; background: var(--accent); transition: width 180ms ease; }
+    .sub-bar-fill.warn { background: var(--warn); }
+    .sub-bar-fill.danger { background: var(--danger); }
+
+    .rail-footer {
+      margin-top: auto;
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+    }
+
+    .kv-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 7px 8px;
+    }
+    .kv-box span { display: block; color: var(--muted); font-size: 9.5px; }
+    .kv-box strong { display: block; margin-top: 3px; font-size: 13px; color: var(--ink); }
+
+    /* Center Core Stage */
+    .core-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      position: relative;
+      gap: 12px;
+    }
+
+    .core-svg-btn {
+      border: 0;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      width: min(360px, 100%);
+      aspect-ratio: 1 / 1;
+      display: grid;
+      place-items: center;
+    }
+
+    .core-svg-btn svg { width: 100%; height: 100%; overflow: visible; }
+
+    @keyframes spin-cw { to { transform: rotate(360deg); } }
+    @keyframes spin-ccw { to { transform: rotate(-360deg); } }
+    .c-cw { transform-origin: 180px 180px; animation: spin-cw 28s linear infinite; }
+    .c-ccw { transform-origin: 180px 180px; animation: spin-ccw 20s linear infinite; }
+    .c-sweep { transform-origin: 180px 180px; animation: spin-cw 6s linear infinite; }
+
+    @keyframes pulse-ring {
+      0% { r: 62; opacity: 0.9; stroke-width: 2.5; }
+      100% { r: 158; opacity: 0; stroke-width: 0.6; }
+    }
+    .pulse-active { animation: pulse-ring 900ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+
+    .core-hint {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Right Inspector */
+    .insp-body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+
+    .wave-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 10px;
+    }
+
+    .wave-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .insp-actions {
+      margin-top: auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Bottom Log */
+    .log-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .log-entries {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    @media (max-width: 820px) { .log-entries { grid-template-columns: 1fr; } }
+
+    .log-row {
+      background: var(--panel-2);
+      border-left: 2px solid var(--accent);
+      padding: 6px 9px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .log-row.warn { border-left-color: var(--warn); }
+    .log-row.danger { border-left-color: var(--danger); }
+    .log-row .ts { color: var(--muted); }
+
+    [data-paused='true'] .c-cw,
+    [data-paused='true'] .c-ccw,
+    [data-paused='true'] .c-sweep {
+      animation-play-state: paused !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .c-cw, .c-ccw, .c-sweep, .pulse-active { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="console">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" id="health-dot"></span>
+        <div>
+          <div class="brand-title">CORE-OPS // TELEMETRY CONSOLE</div>
+          <div class="brand-sub" id="cluster-sub">CLUSTER AP-NE-07 · ALL SUBSYSTEMS NOMINAL</div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <div class="seg" role="group" aria-label="클러스터 운용 모드">
+          <button type="button" data-mode="balanced" aria-pressed="true">BALANCED</button>
+          <button type="button" data-mode="turbo" aria-pressed="false">TURBO</button>
+          <button type="button" data-mode="safe" aria-pressed="false">SAFE-MODE</button>
+        </div>
+        <button type="button" class="action-btn" id="fault-btn">INJECT FAULT</button>
+        <span class="clock" id="utc-clock">UTC 07:32:00</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Left Rail -->
+      <aside class="rail" aria-label="서브시스템 목록">
+        <div class="panel-header">
+          <span>SUBSYSTEMS</span>
+          <strong>4 ONLINE</strong>
+        </div>
+        <div class="sub-list" id="sub-list"></div>
+        <div class="rail-footer">
+          <div class="kv-box">
+            <span>UPTIME</span>
+            <strong>99.984%</strong>
+          </div>
+          <div class="kv-box">
+            <span>ACTIVE QPS</span>
+            <strong id="global-qps">14.2k</strong>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center Core -->
+      <section class="core-stage" aria-label="중앙 동심원 텔레메트리 코어">
+        <div class="panel-header">
+          <span>CONCENTRIC TELEMETRY CORE</span>
+          <strong id="core-focus-id">SUB-01 · INFERENCE</strong>
+        </div>
+        <div class="core-body">
+          <button type="button" class="core-svg-btn" id="core-pulse-btn" title="클릭하여 진단 펄스 실행">
+            <svg viewBox="0 0 360 360" aria-label="동심원 HUD 코어">
+              <defs>
+                <linearGradient id="sweepGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.28" />
+                  <stop offset="100%" stop-color="var(--accent)" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <g id="core-ticks"></g>
+              <g class="c-sweep">
+                <path d="M180,180 L180,32 A148,148 0 0,1 284,75 Z" fill="url(#sweepGrad)" />
+              </g>
+              <g class="c-cw">
+                <circle cx="180" cy="180" r="144" fill="none" stroke="var(--border-strong)" stroke-width="1.5" stroke-dasharray="44 18 8 18" />
+                <circle cx="180" cy="180" r="126" fill="none" stroke="var(--track)" stroke-width="1" stroke-dasharray="4 6" />
+              </g>
+              <g class="c-ccw">
+                <circle cx="180" cy="180" r="112" fill="none" stroke="var(--teal)" stroke-width="1.5" stroke-dasharray="28 32" opacity="0.7" />
+              </g>
+              <circle cx="180" cy="180" r="92" fill="none" stroke="var(--track)" stroke-width="9" />
+              <circle id="core-arc" cx="180" cy="180" r="92" fill="none" stroke="var(--accent)" stroke-width="9" stroke-dasharray="578" stroke-dashoffset="185" transform="rotate(-90 180 180)" style="transition: stroke-dashoffset 220ms ease, stroke 200ms ease;" />
+              <circle id="pulse-circle" cx="180" cy="180" r="62" fill="none" stroke="var(--accent)" opacity="0" />
+              <circle cx="180" cy="180" r="64" fill="var(--panel-2)" stroke="var(--border-strong)" stroke-width="1.2" />
+              <text id="core-pct" x="180" y="176" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="34" font-weight="700">68%</text>
+              <text id="core-label" x="180" y="198" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="10.5" letter-spacing="1.6">INFERENCE LOAD</text>
+              <text id="core-status" x="180" y="216" text-anchor="middle" fill="var(--ok)" font-family="var(--mono)" font-size="9.5" letter-spacing="1.4">NOMINAL</text>
+            </svg>
+          </button>
+          <div class="core-hint">
+            <span>CLICK CORE TO EMIT DIAGNOSTIC PULSE</span>
+            <span>·</span>
+            <span id="core-mode-tag">MODE: BALANCED</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Inspector -->
+      <aside class="rail" aria-label="선택 서브시스템 인스펙터">
+        <div class="panel-header">
+          <span>SIGNAL INSPECTOR</span>
+          <strong id="insp-code">CH-01</strong>
+        </div>
+        <div class="insp-body">
+          <div>
+            <div style="font-size:15px;font-weight:650;" id="insp-title">Inference Engine</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:3px;" id="insp-desc">분산 텐서 추론 파이프라인 및 KV 캐시 점유율 모니터링</div>
+          </div>
+
+          <div class="wave-box">
+            <div class="wave-head">
+              <span>LIVE TELEMETRY WAVE</span>
+              <span id="wave-peak">PEAK 74%</span>
+            </div>
+            <svg width="100%" height="78" viewBox="0 0 240 78" preserveAspectRatio="none" aria-label="실시간 파형">
+              <line x1="0" y1="20" x2="240" y2="20" stroke="var(--border)" stroke-dasharray="3 3" />
+              <line x1="0" y1="40" x2="240" y2="40" stroke="var(--border)" stroke-dasharray="3 3" />
+              <line x1="0" y1="60" x2="240" y2="60" stroke="var(--border)" stroke-dasharray="3 3" />
+              <polyline id="wave-line" fill="none" stroke="var(--accent)" stroke-width="2" points="" />
+            </svg>
+          </div>
+
+          <div class="metric-grid">
+            <div class="kv-box"><span>THROUGHPUT</span><strong id="k-tput">4.82 GB/s</strong></div>
+            <div class="kv-box"><span>P99 LATENCY</span><strong id="k-lat">14.2 ms</strong></div>
+            <div class="kv-box"><span>ERROR RATE</span><strong id="k-err">0.02%</strong></div>
+            <div class="kv-box"><span>POWER DRAW</span><strong id="k-pwr">312 W</strong></div>
+          </div>
+
+          <div class="insp-actions">
+            <button type="button" class="action-btn" id="rebalance-btn">REBALANCE</button>
+            <button type="button" class="action-btn" id="flush-btn">FLUSH CACHE</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="log-bar" aria-label="하단 라이브 이벤트 로그">
+      <div class="log-entries" id="log-entries"></div>
+    </footer>
+  </div>
+
+  <script>
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const params = new URLSearchParams(location.search);
+    const isThumb = params.get('preview') === 'thumb';
+    if (isThumb) document.documentElement.dataset.preview = 'thumb';
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let motionPlaying = params.get('motion') ? params.get('motion') !== 'pause' : !reducedMotion;
+
+    function applyTheme(t) {
+      document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
+    }
+    if (params.get('theme')) applyTheme(params.get('theme'));
+    window.addEventListener('message', (e) => {
+      if (!e.data) return;
+      if (e.data.type === 'vpa:set-theme') applyTheme(e.data.theme);
+      if (e.data.type === 'vpa:set-motion') setMotionPlaying(e.data.playing);
+    });
+
+    // Build 72 radial ticks on center core
+    const ticksG = document.getElementById('core-ticks');
+    for (let i = 0; i < 72; i++) {
+      const a = (i * 5 - 90) * (Math.PI / 180);
+      const major = i % 6 === 0;
+      const r1 = major ? 152 : 157;
+      const r2 = 166;
+      const line = document.createElementNS(SVG_NS, 'line');
+      line.setAttribute('x1', (180 + r1 * Math.cos(a)).toFixed(1));
+      line.setAttribute('y1', (180 + r1 * Math.sin(a)).toFixed(1));
+      line.setAttribute('x2', (180 + r2 * Math.cos(a)).toFixed(1));
+      line.setAttribute('y2', (180 + r2 * Math.sin(a)).toFixed(1));
+      line.setAttribute('stroke', major ? 'var(--accent)' : 'var(--muted)');
+      line.setAttribute('stroke-width', major ? '1.5' : '0.9');
+      line.setAttribute('opacity', major ? '0.8' : '0.4');
+      ticksG.appendChild(line);
+    }
+
+    const SUBSYSTEMS = [
+      { id: 'SUB-01', ch: 'CH-01', name: 'Inference Engine', short: 'INFERENCE', desc: '분산 텐서 추론 파이프라인 및 KV 캐시 점유율 모니터링', base: 68, tput: 4.82, lat: 14.2, err: 0.02, pwr: 312, wave: [58, 62, 65, 63, 70, 68, 72, 69, 66, 68, 71, 68] },
+      { id: 'SUB-02', ch: 'CH-02', name: 'Vector Cache', short: 'VECTOR CACHE', desc: '고차원 임베딩 인덱스 샤드 및 메모리 적중률 추적', base: 54, tput: 8.15, lat: 4.6, err: 0.01, pwr: 148, wave: [48, 52, 50, 55, 57, 54, 53, 56, 54, 52, 55, 54] },
+      { id: 'SUB-03', ch: 'CH-03', name: 'Ingress Mesh', short: 'INGRESS MESH', desc: '엣지 게이트웨이 TLS 종단 및 지역 간 트래픽 밸런싱', base: 42, tput: 3.40, lat: 9.8, err: 0.03, pwr: 112, wave: [36, 40, 38, 44, 43, 41, 45, 42, 39, 43, 41, 42] },
+      { id: 'SUB-04', ch: 'CH-04', name: 'Thermal Bus', short: 'THERMAL BUS', desc: '액랭 루프 유량 및 보드 핫스팟 열분산 제어 버스', base: 74, tput: 1.92, lat: 2.1, err: 0.00, pwr: 420, wave: [68, 70, 72, 71, 75, 76, 73, 74, 75, 72, 74, 74] },
+    ];
+
+    let selectedId = 'SUB-01';
+    let mode = 'balanced';
+    let fault = false;
+    const logs = [
+      { level: 'ok', text: 'CORE TELEMETRY SYNCED · 4 SUBSYSTEMS', ts: '00:00' },
+      { level: 'info', text: 'MODE INITIALIZED → BALANCED', ts: '00:00' },
+      { level: 'info', text: 'RING CALIBRATION LOCKED AT 60HZ', ts: '00:00' },
+    ];
+
+    function modeDelta() {
+      if (mode === 'turbo') return 16;
+      if (mode === 'safe') return -18;
+      return 0;
+    }
+
+    function effectiveLoad(sub) {
+      let v = sub.base + modeDelta();
+      if (fault && sub.id === selectedId) v = Math.min(98, v + 26);
+      return Math.max(8, Math.min(99, Math.round(v)));
+    }
+
+    function pushLog(text, level = 'info') {
+      const now = new Date();
+      const ts = now.toTimeString().slice(3, 8);
+      logs.unshift({ level, text, ts });
+      if (logs.length > 3) logs.pop();
+      renderLogs();
+    }
+
+    function renderLogs() {
+      const wrap = document.getElementById('log-entries');
+      wrap.innerHTML = logs
+        .map((l) => `<div class="log-row ${l.level === 'warn' ? 'warn' : l.level === 'danger' ? 'danger' : ''}"><span>${l.text}</span><span class="ts">${l.ts}</span></div>`)
+        .join('');
+    }
+
+    function renderAll() {
+      const list = document.getElementById('sub-list');
+      list.innerHTML = SUBSYSTEMS.map((s) => {
+        const load = effectiveLoad(s);
+        const cls = load >= 90 ? 'danger' : load >= 75 ? 'warn' : '';
+        return `
+          <button type="button" class="sub-item" data-sub-id="${s.id}" aria-selected="${s.id === selectedId}">
+            <div class="sub-row-top">
+              <span style="color:var(--muted)">${s.id}</span>
+              <strong>${load}%</strong>
+            </div>
+            <div class="sub-name">${s.name}</div>
+            <div class="sub-bar"><div class="sub-bar-fill ${cls}" style="width:${load}%"></div></div>
+          </button>
+        `;
+      }).join('');
+
+      list.querySelectorAll('[data-sub-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedId = btn.dataset.subId;
+          pushLog(`INSPECTOR FOCUS → ${selectedId}`);
+          renderAll();
+        });
+      });
+
+      const active = SUBSYSTEMS.find((s) => s.id === selectedId) || SUBSYSTEMS[0];
+      const load = effectiveLoad(active);
+      const color = load >= 90 ? 'var(--danger)' : load >= 75 ? 'var(--warn)' : 'var(--accent)';
+      const stText = load >= 90 ? 'CRITICAL' : load >= 75 ? 'ELEVATED' : 'NOMINAL';
+      const stColor = load >= 90 ? 'var(--danger)' : load >= 75 ? 'var(--warn)' : 'var(--ok)';
+
+      document.getElementById('core-focus-id').textContent = `${active.id} · ${active.short}`;
+      document.getElementById('core-pct').textContent = `${load}%`;
+      document.getElementById('core-label').textContent = `${active.short} LOAD`;
+      const coreStatus = document.getElementById('core-status');
+      coreStatus.textContent = stText;
+      coreStatus.setAttribute('fill', stColor);
+
+      const circ = 2 * Math.PI * 92;
+      const arc = document.getElementById('core-arc');
+      arc.setAttribute('stroke-dashoffset', String((circ * (1 - load / 100)).toFixed(1)));
+      arc.setAttribute('stroke', color);
+
+      document.getElementById('insp-code').textContent = active.ch;
+      document.getElementById('insp-title').textContent = active.name;
+      document.getElementById('insp-desc').textContent = active.desc;
+      document.getElementById('k-tput').textContent = `${(active.tput * (0.7 + load / 140)).toFixed(2)} GB/s`;
+      document.getElementById('k-lat').textContent = `${(active.lat * (0.65 + load / 110)).toFixed(1)} ms`;
+      document.getElementById('k-err').textContent = `${(fault && active.id === selectedId ? 2.48 : active.err).toFixed(2)}%`;
+      document.getElementById('k-pwr').textContent = `${Math.round(active.pwr * (0.75 + load / 160))} W`;
+
+      const pts = active.wave.map((v, i) => {
+        const adj = Math.max(8, Math.min(98, v + modeDelta() + (fault ? 20 : 0)));
+        const x = (i * (240 / (active.wave.length - 1))).toFixed(1);
+        const y = (74 - (adj / 100) * 66).toFixed(1);
+        return `${x},${y}`;
+      }).join(' ');
+      const waveLine = document.getElementById('wave-line');
+      waveLine.setAttribute('points', pts);
+      waveLine.setAttribute('stroke', color);
+      document.getElementById('wave-peak').textContent = `PEAK ${Math.min(99, load + 5)}%`;
+
+      document.getElementById('core-mode-tag').textContent = `MODE: ${mode.toUpperCase()}`;
+      document.getElementById('global-qps').textContent = mode === 'turbo' ? '21.8k' : mode === 'safe' ? '8.4k' : '14.2k';
+
+      const dot = document.getElementById('health-dot');
+      dot.className = `brand-dot ${fault ? 'fault' : ''}`;
+      document.getElementById('cluster-sub').textContent = fault
+        ? `CLUSTER AP-NE-07 · FAULT DETECTED ON ${selectedId}`
+        : `CLUSTER AP-NE-07 · ALL SUBSYSTEMS NOMINAL`;
+
+      const fBtn = document.getElementById('fault-btn');
+      fBtn.textContent = fault ? 'CLEAR FAULT' : 'INJECT FAULT';
+      fBtn.className = `action-btn ${fault ? 'danger-active' : ''}`;
+    }
+
+    document.querySelectorAll('[data-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        mode = btn.dataset.mode;
+        document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        pushLog(`CLUSTER MODE → ${mode.toUpperCase()}`, mode === 'turbo' ? 'warn' : 'ok');
+        renderAll();
+      });
+    });
+
+    document.getElementById('fault-btn').addEventListener('click', () => {
+      fault = !fault;
+      pushLog(fault ? `FAULT INJECTED ON ${selectedId}` : `FAULT CLEARED · ${selectedId} NOMINAL`, fault ? 'danger' : 'ok');
+      renderAll();
+    });
+
+    document.getElementById('core-pulse-btn').addEventListener('click', () => {
+      const pc = document.getElementById('pulse-circle');
+      pc.classList.remove('pulse-active');
+      void pc.offsetWidth;
+      pc.classList.add('pulse-active');
+      pushLog(`DIAGNOSTIC PULSE COMPLETE (${selectedId})`, 'ok');
+    });
+
+    document.getElementById('rebalance-btn').addEventListener('click', () => {
+      const s = SUBSYSTEMS.find((x) => x.id === selectedId);
+      if (s) s.base = Math.max(32, s.base - 10);
+      fault = false;
+      pushLog(`REBALANCED SHARDS ON ${selectedId}`, 'ok');
+      renderAll();
+    });
+
+    document.getElementById('flush-btn').addEventListener('click', () => {
+      pushLog(`CACHE FLUSHED FOR ${selectedId}`, 'info');
+    });
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('utc-clock').textContent = `UTC ${now.toISOString().slice(11, 19)}`;
+    }
+    let clockTimer = 0;
+    let waveTimer = 0;
+
+    function setMotionPlaying(playing) {
+      motionPlaying = Boolean(playing);
+      if (motionPlaying) delete document.documentElement.dataset.paused;
+      else document.documentElement.dataset.paused = 'true';
+
+      clearInterval(clockTimer);
+      clearInterval(waveTimer);
+      clockTimer = 0;
+      waveTimer = 0;
+
+      if (motionPlaying) {
+        clockTimer = setInterval(updateClock, 1000);
+        if (!reducedMotion) {
+          waveTimer = setInterval(() => {
+            const active = SUBSYSTEMS.find((s) => s.id === selectedId);
+            if (!active) return;
+            const jitter = Math.round((Math.random() - 0.5) * 8);
+            active.wave.shift();
+            active.wave.push(Math.max(15, Math.min(95, active.base + jitter)));
+            renderAll();
+          }, 1200);
+        }
+      }
+    }
+
+    updateClock();
+    renderLogs();
+    renderAll();
+    setMotionPlaying(motionPlaying);
+  </script>
+</body>
+</html>

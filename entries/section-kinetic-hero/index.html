@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kinetic Hero & Feature Bento</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --subtle: #f1f5f9;
+      --border: rgba(15, 23, 42, 0.09);
+      --ink: #0f172a;
+      --muted: #475569;
+      --brand: #2563eb;
+      --brand-soft: rgba(37, 99, 235, 0.1);
+      --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    }
+    [data-theme='dark'] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --subtle: #1e293b;
+      --border: rgba(255, 255, 255, 0.09);
+      --ink: #f8fafc;
+      --muted: #94a3b8;
+      --brand: #60a5fa;
+      --brand-soft: rgba(96, 165, 250, 0.15);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      padding: 36px 40px 48px;
+    }
+    @media (max-width: 720px) { body { padding: 20px 16px; } }
+    .container { max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+    .hero {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 28px;
+      align-items: center;
+    }
+    @media (max-width: 820px) { .hero { grid-template-columns: 1fr; } }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 600; color: var(--brand);
+      background: var(--brand-soft); padding: 4px 10px; border-radius: 999px;
+    }
+    h1 {
+      margin: 14px 0 12px;
+      font-size: clamp(28px, 3.6vw, 44px);
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+    }
+    .desc { margin: 0 0 22px; font-size: 15px; line-height: 1.6; color: var(--muted); }
+    .mode-tabs {
+      display: inline-flex;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+    }
+    .mode-tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mode-tab.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+    .stage-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 18px 40px -24px rgba(15, 23, 42, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .stage-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; color: var(--muted);
+      border-bottom: 1px solid var(--border); padding-bottom: 10px;
+    }
+    .stage-badge {
+      font-size: 11px; font-weight: 650; color: var(--brand);
+      background: var(--brand-soft); padding: 3px 8px; border-radius: 6px;
+    }
+    .stage-visual {
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      min-height: 165px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .bar-row { display: flex; flex-direction: column; gap: 8px; }
+    .bar { height: 10px; border-radius: 999px; background: var(--brand); opacity: 0.85; transition: width 240ms ease; }
+    .bar.soft { background: var(--muted); opacity: 0.25; }
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 760px) { .bento { grid-template-columns: 1fr; } }
+    .bento-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+    }
+    .bento-num { font-size: 11px; font-weight: 700; color: var(--brand); letter-spacing: 0.06em; }
+    .bento-card h3 { margin: 8px 0 6px; font-size: 15.5px; }
+    .bento-card p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <div>
+        <span class="eyebrow">Section · Interactive Landing Pattern</span>
+        <h1>만들기 전에 눈으로 확인하고,<br/>한 번에 방향을 합의하세요.</h1>
+        <p class="desc">정적인 목업 대신 실제 클릭되는 프리뷰로 팀의 해석 차이를 줄입니다. 아래 탭을 눌러 단계별 화면 전환을 체험해 보세요.</p>
+        <div class="mode-tabs" id="mode-tabs">
+          <button class="mode-tab active" data-mode="design">01 비주얼 탐색</button>
+          <button class="mode-tab" data-mode="live">02 라이브 검증</button>
+          <button class="mode-tab" data-mode="ship">03 스펙 전달</button>
+        </div>
+      </div>
+
+      <div class="stage-card">
+        <div class="stage-head">
+          <span id="stage-label">LIVE PREVIEW · 01 비주얼 탐색</span>
+          <span class="stage-badge" id="stage-metric">4 Scales Ready</span>
+        </div>
+        <div class="stage-visual">
+          <div>
+            <strong id="stage-title" style="font-size:17px">앨범 그리드에서 톤앤매너 즉시 비교</strong>
+            <p id="stage-desc" style="margin:6px 0 0;font-size:13px;color:var(--muted)">테마, 섹션, 제품 단위 시안을 한 화면에서 훑어보며 우리 프로젝트에 맞는 밀도와 분위기를 고릅니다.</p>
+          </div>
+          <div class="bar-row">
+            <div class="bar" id="bar-1" style="width: 78%"></div>
+            <div class="bar soft" id="bar-2" style="width: 54%"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bento">
+      <article class="bento-card">
+        <div class="bento-num">01 / ZERO COLLISION</div>
+        <h3>완전 격리 프리뷰</h3>
+        <p>시안마다 서로 다른 CSS와 폰트를 써도 iframe 격리로 쇼케이스와 충돌하지 않습니다.</p>
+      </article>
+      <article class="bento-card">
+        <div class="bento-num">02 / RESPONSIVE</div>
+        <h3>데스크톱 · 모바일 즉시 전환</h3>
+        <p>라이브 스테이지 상단에서 768px · 390px 뷰포트를 눌러 반응형 레이아웃을 바로 검증합니다.</p>
+      </article>
+      <article class="bento-card">
+        <div class="bento-num">03 / HANDOFF</div>
+        <h3>토큰 · 프롬프트 원클릭 복사</h3>
+        <p>마음에 드는 시안의 컬러·폰트 토큰과 구현 프롬프트를 복사해 바로 개발로 넘깁니다.</p>
+      </article>
+    </section>
+  </div>
+
+  <script>
+    const MODES = {
+      design: {
+        label: 'LIVE PREVIEW · 01 비주얼 탐색',
+        metric: '4 Scales Ready',
+        title: '앨범 그리드에서 톤앤매너 즉시 비교',
+        desc: '테마, 섹션, 제품 단위 시안을 한 화면에서 훑어보며 우리 프로젝트에 맞는 밀도와 분위기를 고릅니다.',
+        b1: '78%', b2: '54%'
+      },
+      live: {
+        label: 'LIVE PREVIEW · 02 라이브 검증',
+        metric: 'Desktop / 390px',
+        title: '실제 클릭·스크롤하며 인터랙션 체감',
+        desc: '스크린샷으로 놓치기 쉬운 호버 피드백, 다크모드 대비, 모바일 줄바꿈을 직접 조작해 확인합니다.',
+        b1: '92%', b2: '68%'
+      },
+      ship: {
+        label: 'LIVE PREVIEW · 03 스펙 전달',
+        metric: 'CSS + Prompt',
+        title: '선정된 방향을 디자인 토큰과 프롬프트로 고정',
+        desc: '확정된 시안의 CSS 변수와 방향성 프롬프트를 복사해 에이전트나 팀원에게 오차 없이 전달합니다.',
+        b1: '100%', b2: '84%'
+      }
+    };
+    document.querySelectorAll('#mode-tabs .mode-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#mode-tabs .mode-tab').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const m = MODES[btn.dataset.mode];
+        document.getElementById('stage-label').textContent = m.label;
+        document.getElementById('stage-metric').textContent = m.metric;
+        document.getElementById('stage-title').textContent = m.title;
+        document.getElementById('stage-desc').textContent = m.desc;
+        document.getElementById('bar-1').style.width = m.b1;
+        document.getElementById('bar-2').style.width = m.b2;
+      });
+    });
+    function applyTheme(t) {
+      document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
+    }
+    const q = new URLSearchParams(location.search).get('theme');
+    if (q) applyTheme(q);
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'vpa:set-theme') applyTheme(e.data.theme);
+    });
+  </script>
+</body>
+</html>

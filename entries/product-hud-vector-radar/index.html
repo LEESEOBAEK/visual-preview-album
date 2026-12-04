@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vector Node Radar</title>
+  <style>
+    :root,
+    [data-theme='dark'] {
+      --bg: #070b11;
+      --grid: rgba(148, 179, 214, 0.05);
+      --panel: #0d141f;
+      --panel-2: #121c2b;
+      --scope-bg: #09101a;
+      --border: rgba(148, 179, 214, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.44);
+      --ink: #e6f1ff;
+      --muted: #7a93b2;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --teal: #2dd4bf;
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.18);
+      --ok: #34d399;
+      --mono: 'JetBrains Mono', 'SFMono-Regular', ui-monospace, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    }
+
+    [data-theme='light'] {
+      --bg: #f2f5f9;
+      --grid: rgba(15, 23, 42, 0.045);
+      --panel: #ffffff;
+      --panel-2: #eaf0f6;
+      --scope-bg: #f8fafc;
+      --border: rgba(15, 23, 42, 0.13);
+      --border-strong: rgba(2, 132, 199, 0.45);
+      --ink: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --teal: #0d9488;
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.14);
+      --ok: #059669;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--ink);
+      font-family: var(--sans);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      min-height: 100vh;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 14px 16px;
+      gap: 12px;
+    }
+
+    .topbar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-title {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+    .brand-sub {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg button,
+    .btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      padding: 5px 9px;
+      cursor: pointer;
+      letter-spacing: 0.05em;
+    }
+
+    .seg button[aria-pressed='true'] {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--ink);
+    }
+    .btn:hover { border-color: var(--border-strong); color: var(--accent); }
+    .btn.primary {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 650;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    @media (max-width: 920px) { .main-grid { grid-template-columns: 1fr; } }
+
+    .scope-panel,
+    .inspector-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .panel-head {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+    }
+    .panel-head strong { color: var(--accent); }
+
+    .scope-body {
+      flex: 1;
+      background: var(--scope-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .scope-svg {
+      width: min(560px, 100%);
+      max-height: 620px;
+      aspect-ratio: 1 / 1;
+      overflow: visible;
+    }
+
+    .scope-hud-tl,
+    .scope-hud-bl {
+      position: absolute;
+      left: 14px;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .scope-hud-tl { top: 12px; }
+    .scope-hud-bl { bottom: 12px; }
+
+    @keyframes radar-sweep {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .sweep-arm {
+      transform-origin: 300px 300px;
+      animation: radar-sweep 7s linear infinite;
+    }
+
+    [data-paused='true'] .sweep-arm {
+      animation-play-state: paused !important;
+    }
+
+    .node-hit { cursor: pointer; }
+    .node-hit:hover circle.node-core { r: 7; }
+
+    /* Inspector */
+    .insp-wrap {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+      overflow: auto;
+    }
+
+    .target-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border-strong);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .target-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .target-id {
+      font-family: var(--mono);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .badge {
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 3px 7px;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .badge.priority {
+      border-color: var(--warn);
+      color: var(--warn);
+      background: var(--warn-soft);
+    }
+
+    .kv-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      font-family: var(--mono);
+    }
+    .kv {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+    }
+    .kv span { display: block; font-size: 9.5px; color: var(--muted); }
+    .kv strong { display: block; font-size: 12.5px; margin-top: 2px; }
+
+    .target-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .roster-title {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+    }
+
+    .roster {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .track-row {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--ink);
+      padding: 8px 10px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 11px;
+      text-align: left;
+    }
+    .track-row:hover { border-color: var(--border-strong); }
+    .track-row[aria-selected='true'] {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .track-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--teal);
+      display: inline-block;
+      margin-right: 7px;
+    }
+    .track-dot.priority { background: var(--warn); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .sweep-arm { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <div class="brand-title">SECTOR-NE-04 // VECTOR NODE RADAR</div>
+        <div class="brand-sub" id="radar-status">6 ACTIVE TRACKS · SWEEP 7.0S · CLICK ANY NODE TO LOCK</div>
+      </div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="레이더 레인지">
+          <button type="button" data-range="40" aria-pressed="false">40 NM</button>
+          <button type="button" data-range="80" aria-pressed="true">80 NM</button>
+          <button type="button" data-range="160" aria-pressed="false">160 NM</button>
+        </div>
+        <div class="seg" role="group" aria-label="트랙 필터">
+          <button type="button" data-filter="all" aria-pressed="true">ALL</button>
+          <button type="button" data-filter="priority" aria-pressed="false">PRIORITY</button>
+        </div>
+        <button type="button" class="btn" id="sweep-toggle">PAUSE SWEEP</button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <section class="scope-panel" aria-label="실시간 레이더 스코프">
+        <div class="panel-head">
+          <span>VECTOR RADAR SCOPE</span>
+          <strong id="scope-range-label">RANGE 80 NM · 20 NM / RING</strong>
+        </div>
+        <div class="scope-body">
+          <div class="scope-hud-tl">LAT 37.5665° N · LON 126.9780° E</div>
+          <div class="scope-hud-bl" id="lock-coords">LOCK: VN-208 · AZM 052° · 38.4 NM</div>
+
+          <svg class="scope-svg" viewBox="0 0 600 600" aria-label="벡터 노드 레이더 스코프">
+            <defs>
+              <linearGradient id="radarCone" x1="0" y1="0" x2="1" y2="0.6">
+                <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.26" />
+                <stop offset="100%" stop-color="var(--accent)" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+
+            <!-- Range rings & azimuth spokes -->
+            <g id="radar-grid"></g>
+
+            <!-- Rotating sweep -->
+            <g class="sweep-arm">
+              <path d="M300,300 L300,44 A256,256 0 0,1 460,100 Z" fill="url(#radarCone)" />
+              <line x1="300" y1="300" x2="300" y2="44" stroke="var(--accent)" stroke-width="1.6" opacity="0.85" />
+            </g>
+
+            <!-- Target lock crosshair -->
+            <g id="lock-reticle"></g>
+
+            <!-- Dynamic nodes layer -->
+            <g id="nodes-layer"></g>
+          </svg>
+        </div>
+      </section>
+
+      <aside class="inspector-panel" aria-label="타겟 인스펙터 및 트랙 목록">
+        <div class="panel-head">
+          <span>TARGET INSPECTOR</span>
+          <strong id="insp-lock-state">LOCKED</strong>
+        </div>
+        <div class="insp-wrap">
+          <div class="target-card">
+            <div class="target-top">
+              <div>
+                <div style="font-family:var(--mono);font-size:10px;color:var(--muted)" id="t-type">RELAY VECTOR</div>
+                <div class="target-id" id="t-id">VN-208</div>
+              </div>
+              <span class="badge priority" id="t-badge">PRIORITY</span>
+            </div>
+
+            <div class="kv-grid">
+              <div class="kv"><span>AZIMUTH</span><strong id="t-azm">052°</strong></div>
+              <div class="kv"><span>DISTANCE</span><strong id="t-dist">38.4 NM</strong></div>
+              <div class="kv"><span>VELOCITY</span><strong id="t-vel">412 KT</strong></div>
+              <div class="kv"><span>ALT / LAYER</span><strong id="t-alt">FL 320</strong></div>
+            </div>
+
+            <div class="target-actions">
+              <button type="button" class="btn primary" id="ping-btn">PING NODE</button>
+              <button type="button" class="btn" id="prio-btn">TOGGLE PRIO</button>
+            </div>
+          </div>
+
+          <div class="roster-title">ACTIVE TRACKS ROSTER</div>
+          <div class="roster" id="track-roster"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const params = new URLSearchParams(location.search);
+    const isThumb = params.get('preview') === 'thumb';
+    if (isThumb) document.documentElement.dataset.preview = 'thumb';
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let initialMotion = params.get('motion') ? params.get('motion') !== 'pause' : !reducedMotion;
+
+    function applyTheme(t) {
+      document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
+    }
+    if (params.get('theme')) applyTheme(params.get('theme'));
+    window.addEventListener('message', (e) => {
+      if (!e.data) return;
+      if (e.data.type === 'vpa:set-theme') applyTheme(e.data.theme);
+      if (e.data.type === 'vpa:set-motion') setMotionPlaying(e.data.playing);
+    });
+
+    function svgEl(tag, attrs) {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+      return el;
+    }
+
+    // Build static radar grid
+    const gridG = document.getElementById('radar-grid');
+    const rings = [64, 128, 192, 256];
+    rings.forEach((r, idx) => {
+      gridG.appendChild(svgEl('circle', {
+        cx: 300, cy: 300, r,
+        fill: 'none',
+        stroke: idx === 3 ? 'var(--border-strong)' : 'var(--border)',
+        'stroke-width': idx === 3 ? '1.4' : '1',
+        'stroke-dasharray': idx === 3 ? '' : '4 5',
+      }));
+    });
+    for (let deg = 0; deg < 360; deg += 30) {
+      const rad = ((deg - 90) * Math.PI) / 180;
+      gridG.appendChild(svgEl('line', {
+        x1: 300, y1: 300,
+        x2: (300 + 256 * Math.cos(rad)).toFixed(1),
+        y2: (300 + 256 * Math.sin(rad)).toFixed(1),
+        stroke: 'var(--border)',
+        'stroke-width': deg % 90 === 0 ? '1.1' : '0.7',
+      }));
+      if (deg % 90 === 0) {
+        const lbl = svgEl('text', {
+          x: (300 + 272 * Math.cos(rad)).toFixed(1),
+          y: (300 + 272 * Math.sin(rad) + 4).toFixed(1),
+          'text-anchor': 'middle',
+          fill: 'var(--muted)',
+          'font-family': 'var(--mono)',
+          'font-size': '11',
+        });
+        lbl.textContent = String(deg).padStart(3, '0') + '°';
+        gridG.appendChild(lbl);
+      }
+    }
+
+    const TRACKS = [
+      { id: 'VN-104', type: 'CARGO ROUTE', azm: 318, distRatio: 0.62, vel: 365, alt: 'FL 280', heading: 120, priority: false },
+      { id: 'VN-208', type: 'RELAY VECTOR', azm: 52, distRatio: 0.48, vel: 412, alt: 'FL 320', heading: 215, priority: true },
+      { id: 'VN-311', type: 'SURVEY NODE', azm: 136, distRatio: 0.72, vel: 294, alt: 'FL 240', heading: 340, priority: false },
+      { id: 'VN-419', type: 'EXPRESS LINK', azm: 204, distRatio: 0.36, vel: 488, alt: 'FL 360', heading: 45, priority: true },
+      { id: 'VN-522', type: 'PERIMETER', azm: 262, distRatio: 0.80, vel: 318, alt: 'FL 210', heading: 95, priority: false },
+      { id: 'VN-607', type: 'SYNC BEACON', azm: 14, distRatio: 0.86, vel: 390, alt: 'FL 300', heading: 180, priority: false },
+    ];
+
+    let rangeNm = 80;
+    let filterMode = 'all';
+    let lockedId = 'VN-208';
+    let paused = false;
+    let pingFlashId = null;
+
+    function polarToXY(azm, distRatio) {
+      const rad = ((azm - 90) * Math.PI) / 180;
+      const r = distRatio * 246;
+      return { x: 300 + r * Math.cos(rad), y: 300 + r * Math.sin(rad) };
+    }
+
+    function getVisibleTracks() {
+      return filterMode === 'priority' ? TRACKS.filter((t) => t.priority) : TRACKS;
+    }
+
+    function render() {
+      const visible = getVisibleTracks();
+      if (!visible.some((t) => t.id === lockedId) && visible.length) {
+        lockedId = visible[0].id;
+      }
+
+      const nodesLayer = document.getElementById('nodes-layer');
+      nodesLayer.innerHTML = '';
+
+      visible.forEach((t) => {
+        const pos = polarToXY(t.azm, t.distRatio);
+        const hRad = ((t.heading - 90) * Math.PI) / 180;
+        const vx = pos.x + 24 * Math.cos(hRad);
+        const vy = pos.y + 24 * Math.sin(hRad);
+        const color = t.priority ? 'var(--warn)' : 'var(--teal)';
+        const isLocked = t.id === lockedId;
+
+        const g = svgEl('g', { class: 'node-hit', 'data-track-id': t.id });
+        // Heading vector line
+        g.appendChild(svgEl('line', {
+          x1: pos.x.toFixed(1), y1: pos.y.toFixed(1),
+          x2: vx.toFixed(1), y2: vy.toFixed(1),
+          stroke: color, 'stroke-width': '1.4', opacity: '0.8',
+        }));
+        // Trail dots
+        for (let k = 1; k <= 3; k++) {
+          g.appendChild(svgEl('circle', {
+            cx: (pos.x - k * 8 * Math.cos(hRad)).toFixed(1),
+            cy: (pos.y - k * 8 * Math.sin(hRad)).toFixed(1),
+            r: (2.2 - k * 0.4).toFixed(1),
+            fill: color, opacity: String(0.55 - k * 0.14),
+          }));
+        }
+        // Ping ring
+        if (pingFlashId === t.id) {
+          g.appendChild(svgEl('circle', {
+            cx: pos.x.toFixed(1), cy: pos.y.toFixed(1), r: 24,
+            fill: 'none', stroke: 'var(--accent)', 'stroke-width': '1.8', opacity: '0.85',
+          }));
+        }
+        // Hit area
+        g.appendChild(svgEl('circle', {
+          cx: pos.x.toFixed(1), cy: pos.y.toFixed(1), r: 16, fill: 'transparent',
+        }));
+        // Core dot
+        g.appendChild(svgEl('circle', {
+          class: 'node-core',
+          cx: pos.x.toFixed(1), cy: pos.y.toFixed(1), r: isLocked ? 6 : 4.8,
+          fill: color, stroke: 'var(--scope-bg)', 'stroke-width': '1.5',
+        }));
+        // Callout label
+        const lbl = svgEl('text', {
+          x: (pos.x + 11).toFixed(1), y: (pos.y - 8).toFixed(1),
+          fill: isLocked ? 'var(--ink)' : 'var(--muted)',
+          'font-family': 'var(--mono)', 'font-size': '10.5', 'font-weight': isLocked ? '700' : '500',
+        });
+        lbl.textContent = t.id;
+        g.appendChild(lbl);
+
+        g.addEventListener('click', () => {
+          lockedId = t.id;
+          render();
+        });
+        nodesLayer.appendChild(g);
+      });
+
+      // Lock reticle
+      const locked = visible.find((t) => t.id === lockedId);
+      const reticleG = document.getElementById('lock-reticle');
+      reticleG.innerHTML = '';
+      if (locked) {
+        const pos = polarToXY(locked.azm, locked.distRatio);
+        const s = 15;
+        reticleG.appendChild(svgEl('rect', {
+          x: (pos.x - s).toFixed(1), y: (pos.y - s).toFixed(1),
+          width: s * 2, height: s * 2,
+          fill: 'none', stroke: 'var(--accent)', 'stroke-width': '1.4', 'stroke-dasharray': '7 5',
+        }));
+        reticleG.appendChild(svgEl('line', {
+          x1: 300, y1: 300, x2: pos.x.toFixed(1), y2: pos.y.toFixed(1),
+          stroke: 'var(--accent)', 'stroke-width': '1', 'stroke-dasharray': '3 4', opacity: '0.55',
+        }));
+
+        const distNm = (locked.distRatio * rangeNm).toFixed(1);
+        const azmStr = String(Math.round(locked.azm) % 360).padStart(3, '0') + '°';
+        document.getElementById('t-id').textContent = locked.id;
+        document.getElementById('t-type').textContent = locked.type;
+        document.getElementById('t-azm').textContent = azmStr;
+        document.getElementById('t-dist').textContent = `${distNm} NM`;
+        document.getElementById('t-vel').textContent = `${locked.vel} KT`;
+        document.getElementById('t-alt').textContent = locked.alt;
+        const badge = document.getElementById('t-badge');
+        badge.textContent = locked.priority ? 'PRIORITY' : 'TRACKING';
+        badge.className = `badge ${locked.priority ? 'priority' : ''}`;
+        document.getElementById('lock-coords').textContent = `LOCK: ${locked.id} · AZM ${azmStr} · ${distNm} NM`;
+      }
+
+      document.getElementById('scope-range-label').textContent = `RANGE ${rangeNm} NM · ${rangeNm / 4} NM / RING`;
+      document.getElementById('radar-status').textContent = `${visible.length} ACTIVE TRACKS · SWEEP ${paused ? 'PAUSED' : '7.0S'} · CLICK ANY NODE TO LOCK`;
+
+      // Roster
+      const roster = document.getElementById('track-roster');
+      roster.innerHTML = visible.map((t) => {
+        const distNm = (t.distRatio * rangeNm).toFixed(1);
+        const azmStr = String(Math.round(t.azm) % 360).padStart(3, '0') + '°';
+        return `
+          <button type="button" class="track-row" data-roster-id="${t.id}" aria-selected="${t.id === lockedId}">
+            <span><span class="track-dot ${t.priority ? 'priority' : ''}"></span>${t.id}</span>
+            <span style="color:var(--muted)">${azmStr} · ${distNm} NM</span>
+          </button>
+        `;
+      }).join('');
+      roster.querySelectorAll('[data-roster-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          lockedId = btn.dataset.rosterId;
+          render();
+        });
+      });
+    }
+
+    document.querySelectorAll('[data-range]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        rangeNm = Number(btn.dataset.range);
+        document.querySelectorAll('[data-range]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        filterMode = btn.dataset.filter;
+        document.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        render();
+      });
+    });
+
+    let driftTimer = 0;
+
+    function setMotionPlaying(playing) {
+      paused = !playing;
+      if (paused) document.documentElement.dataset.paused = 'true';
+      else delete document.documentElement.dataset.paused;
+      const toggleBtn = document.getElementById('sweep-toggle');
+      if (toggleBtn) toggleBtn.textContent = paused ? 'RESUME SWEEP' : 'PAUSE SWEEP';
+
+      clearInterval(driftTimer);
+      driftTimer = 0;
+      if (!paused && !reducedMotion) {
+        driftTimer = setInterval(() => {
+          TRACKS.forEach((t, idx) => {
+            t.azm = (t.azm + (idx % 2 === 0 ? 0.55 : -0.45) + 360) % 360;
+          });
+          render();
+        }, 900);
+      }
+      render();
+    }
+
+    document.getElementById('sweep-toggle').addEventListener('click', () => {
+      setMotionPlaying(paused);
+    });
+
+    document.getElementById('ping-btn').addEventListener('click', () => {
+      pingFlashId = lockedId;
+      document.getElementById('insp-lock-state').textContent = 'PING ACK';
+      render();
+      setTimeout(() => {
+        pingFlashId = null;
+        document.getElementById('insp-lock-state').textContent = 'LOCKED';
+        render();
+      }, 650);
+    });
+
+    document.getElementById('prio-btn').addEventListener('click', () => {
+      const t = TRACKS.find((x) => x.id === lockedId);
+      if (t) t.priority = !t.priority;
+      render();
+    });
+
+    setMotionPlaying(initialMotion);
+  </script>
+</body>
+</html>

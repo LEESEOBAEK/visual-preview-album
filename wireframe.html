@@ -1,0 +1,2226 @@
+<!doctype html>
+<html lang="ko" data-wf-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>[Wireframe v1] Visual Preview Album — UX/IA/Flow 프로토타입</title>
+    <style>
+      /* =====================================================================
+         STRICT LO-FI / MID-FI WIREFRAME TOKENS (Monochrome, Zero Hi-Fi Polish)
+         ===================================================================== */
+      :root {
+        --bg: #ffffff;
+        --bg-subtle: #f4f4f5;
+        --bg-muted: #e4e4e7;
+        --bg-hatch: repeating-linear-gradient(
+          -45deg,
+          #f4f4f5,
+          #f4f4f5 6px,
+          #e4e4e7 6px,
+          #e4e4e7 7px
+        );
+        --ink: #18181b;
+        --ink-muted: #52525b;
+        --ink-faint: #71717a;
+        --border: #27272a;
+        --border-soft: #a1a1aa;
+        --border-faint: #d4d4d8;
+        --invert-bg: #18181b;
+        --invert-ink: #ffffff;
+        --anno-bg: #fef9c3;
+        --anno-border: #854d0e;
+        --anno-ink: #422006;
+        --font-sans: system-ui, -apple-system, 'Segoe UI', 'Noto Sans KR', sans-serif;
+        --font-mono: ui-monospace, 'Cascadia Code', 'Consolas', monospace;
+      }
+
+      [data-wf-theme='dark'] {
+        --bg: #111113;
+        --bg-subtle: #1c1c1f;
+        --bg-muted: #27272a;
+        --bg-hatch: repeating-linear-gradient(
+          -45deg,
+          #1c1c1f,
+          #1c1c1f 6px,
+          #27272a 6px,
+          #27272a 7px
+        );
+        --ink: #f4f4f5;
+        --ink-muted: #a1a1aa;
+        --ink-faint: #71717a;
+        --border: #d4d4d8;
+        --border-soft: #71717a;
+        --border-faint: #3f3f46;
+        --invert-bg: #f4f4f5;
+        --invert-ink: #111113;
+        --anno-bg: #422006;
+        --anno-border: #facc15;
+        --anno-ink: #fef08a;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        font-size: 14px;
+        line-height: 1.45;
+      }
+
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+
+      button {
+        cursor: pointer;
+        background: var(--bg);
+        border: 1px solid var(--border-soft);
+        padding: 5px 10px;
+        border-radius: 3px;
+      }
+
+      button:hover:not(:disabled) {
+        border-color: var(--border);
+        background: var(--bg-subtle);
+      }
+
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      button[aria-pressed='true'],
+      .btn-active {
+        background: var(--invert-bg);
+        color: var(--invert-ink);
+        border-color: var(--invert-bg);
+      }
+
+      button[aria-pressed='true']:hover:not(:disabled),
+      .btn-active:hover:not(:disabled) {
+        background: var(--invert-bg);
+        color: var(--invert-ink);
+      }
+
+      .mono {
+        font-family: var(--font-mono);
+        font-size: 12px;
+      }
+
+      /* =====================================================================
+         TOP PROTOTYPE CONTROL STRIP (Outside the product IA)
+         ===================================================================== */
+      .proto-strip {
+        position: sticky;
+        top: 0;
+        z-index: 90;
+        background: var(--bg-subtle);
+        border-bottom: 2px dashed var(--border);
+        padding: 8px 16px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 14px;
+      }
+
+      .proto-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .proto-badge {
+        background: var(--invert-bg);
+        color: var(--invert-ink);
+        padding: 2px 6px;
+        font-size: 11px;
+        letter-spacing: 0.04em;
+      }
+
+      .proto-scenarios {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        align-items: center;
+      }
+
+      .proto-scenarios button {
+        font-size: 12px;
+        padding: 3px 8px;
+      }
+
+      .proto-meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--ink-muted);
+      }
+
+      /* UX Annotations */
+      .anno {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: var(--anno-bg);
+        color: var(--anno-ink);
+        border: 1px dashed var(--anno-border);
+        padding: 1px 6px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        line-height: 1.3;
+        border-radius: 2px;
+      }
+
+      .hide-annotations .anno {
+        display: none !important;
+      }
+
+      /* =====================================================================
+         MOBILE DEVICE FRAME WRAPPER (When simulating 390px mobile viewport)
+         ===================================================================== */
+      .viewport-host {
+        min-height: 640px;
+      }
+
+      .viewport-host.mobile-sim {
+        background: var(--bg-hatch);
+        padding: 20px 12px 40px;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+      }
+
+      .mobile-sim .showcase-shell {
+        width: 390px;
+        min-height: 780px;
+        max-height: 820px;
+        overflow-y: auto;
+        background: var(--bg);
+        border: 2px solid var(--border);
+        border-radius: 16px;
+        position: relative;
+      }
+
+      /* =====================================================================
+         L1: SHOWCASE ALBUM SHELL
+         ===================================================================== */
+      .shell-header {
+        border-bottom: 1px solid var(--border);
+        background: var(--bg);
+        padding: 14px 24px;
+      }
+
+      .shell-header-inner {
+        max-width: 1320px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .brand-mark {
+        width: 34px;
+        height: 34px;
+        border: 1.5px solid var(--border);
+        display: grid;
+        place-items: center;
+        font-family: var(--font-mono);
+        font-weight: 700;
+        font-size: 13px;
+        background: var(--bg-subtle);
+      }
+
+      .brand-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      .brand-sub {
+        margin: 1px 0 0;
+        font-size: 12px;
+        color: var(--ink-muted);
+      }
+
+      .header-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1;
+        justify-content: flex-end;
+        min-width: 240px;
+      }
+
+      .search-box {
+        position: relative;
+        display: flex;
+        align-items: center;
+        width: 100%;
+        max-width: 340px;
+      }
+
+      .search-input {
+        width: 100%;
+        padding: 6px 32px 6px 10px;
+        border: 1px solid var(--border-soft);
+        border-radius: 3px;
+        background: var(--bg);
+      }
+
+      .search-input:focus {
+        outline: 2px solid var(--border);
+        outline-offset: 1px;
+      }
+
+      .search-kbd {
+        position: absolute;
+        right: 8px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--ink-faint);
+        border: 1px solid var(--border-faint);
+        padding: 0 5px;
+      }
+
+      /* Filter Bar */
+      .filter-bar {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 16px 24px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .filter-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .scale-tabs {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .scale-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 600;
+        padding: 6px 12px;
+      }
+
+      .tab-count {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        opacity: 0.75;
+      }
+
+      .filter-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .filter-select {
+        padding: 5px 8px;
+        border: 1px solid var(--border-soft);
+        border-radius: 3px;
+        background: var(--bg);
+        font-size: 12px;
+      }
+
+      .scale-hint-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 7px 12px;
+        background: var(--bg-subtle);
+        border: 1px dashed var(--border-soft);
+        font-size: 12px;
+        color: var(--ink-muted);
+        flex-wrap: wrap;
+      }
+
+      .tag-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .tag-pill {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        padding: 3px 8px;
+        border-radius: 2px;
+      }
+
+      /* Album Grid */
+      .album-main {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 12px 24px 96px;
+      }
+
+      .album-grid {
+        display: grid;
+        gap: 18px;
+      }
+
+      .album-grid.cols-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .album-grid.cols-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      @media (max-width: 1024px) {
+        .album-grid.cols-3 {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 680px) {
+        .album-grid.cols-3,
+        .album-grid.cols-2 {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .entry-tile {
+        border: 1.5px solid var(--border-soft);
+        background: var(--bg);
+        display: flex;
+        flex-direction: column;
+        cursor: pointer;
+        position: relative;
+      }
+
+      .entry-tile:hover,
+      .entry-tile:focus-visible {
+        border-color: var(--border);
+        outline: 1px solid var(--border);
+      }
+
+      .entry-preview {
+        aspect-ratio: 16 / 10;
+        border-bottom: 1px solid var(--border-faint);
+        background: var(--bg-subtle);
+        position: relative;
+        overflow: hidden;
+        padding: 12px;
+        pointer-events: none; /* M2: Explicit non-interactive thumbnail */
+      }
+
+      .entry-hover-cta {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(24, 24, 27, 0.72);
+        color: #ffffff;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        opacity: 0;
+        transition: opacity 0.12s ease;
+      }
+
+      .entry-tile:hover .entry-hover-cta,
+      .entry-tile:focus-visible .entry-hover-cta {
+        opacity: 1;
+      }
+
+      .entry-body {
+        padding: 12px 14px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex: 1;
+      }
+
+      .entry-meta-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+
+      .entry-meta-left {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+
+      .scale-badge {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 700;
+        padding: 1px 6px;
+        border: 1px solid var(--border);
+        background: var(--bg-subtle);
+      }
+
+      .source-chip {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--ink-faint);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .pin-btn {
+        font-size: 11px;
+        padding: 2px 7px;
+        flex-shrink: 0;
+      }
+
+      .entry-title {
+        margin: 2px 0 0;
+        font-size: 15px;
+        font-weight: 700;
+      }
+
+      .entry-sub {
+        margin: 0;
+        font-size: 12.5px;
+        color: var(--ink-muted);
+      }
+
+      .entry-tags {
+        margin-top: auto;
+        padding-top: 6px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+
+      .entry-tag {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--ink-faint);
+        border: 1px solid var(--border-faint);
+        padding: 1px 5px;
+      }
+
+      /* Wireframe schematic mini-previews inside album tiles */
+      .wf-mini {
+        width: 100%;
+        height: 100%;
+        border: 1px solid var(--border-soft);
+        background: var(--bg);
+        padding: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .wf-mini.is-dark {
+        background: #18181b;
+        color: #f4f4f5;
+        border-color: #52525b;
+      }
+
+      .wf-line {
+        height: 7px;
+        background: var(--border-faint);
+      }
+
+      .wf-mini.is-dark .wf-line {
+        background: #3f3f46;
+      }
+
+      .wf-box {
+        border: 1px dashed var(--border-soft);
+        background: var(--bg-subtle);
+      }
+
+      .wf-mini.is-dark .wf-box {
+        border-color: #52525b;
+        background: #27272a;
+      }
+
+      .wf-cover-box {
+        width: 100%;
+        height: 100%;
+        border: 1px dashed var(--border);
+        background: var(--bg-hatch);
+        display: grid;
+        place-items: center;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 700;
+      }
+
+      /* Empty State */
+      .empty-state {
+        border: 1.5px dashed var(--border-soft);
+        background: var(--bg-subtle);
+        padding: 48px 24px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+
+      /* Shortlist Tray */
+      .shortlist-tray {
+        position: sticky;
+        bottom: 14px;
+        z-index: 60;
+        width: fit-content;
+        margin: -64px auto 16px;
+        background: var(--bg);
+        border: 2px solid var(--border);
+        padding: 8px 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        max-width: calc(100vw - 24px);
+      }
+
+      .mobile-sim .shortlist-tray {
+        margin: 0 12px 12px;
+        width: auto;
+      }
+
+      .tray-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border: 1px solid var(--border-soft);
+        background: var(--bg-subtle);
+        padding: 2px 7px;
+        font-size: 12px;
+      }
+
+      .tray-chip button {
+        border: none;
+        padding: 0 2px;
+        background: transparent;
+        font-weight: 700;
+      }
+
+      /* =====================================================================
+         L2: LIVE STAGE OVERLAY
+         ===================================================================== */
+      .stage-overlay {
+        position: fixed;
+        inset: 45px 0 0 0;
+        z-index: 75;
+        background: var(--bg);
+        display: flex;
+        flex-direction: column;
+      }
+
+      .mobile-sim .stage-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 75;
+      }
+
+      .stage-toolbar {
+        border-bottom: 1.5px solid var(--border);
+        padding: 10px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        background: var(--bg);
+      }
+
+      .stage-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .segmented {
+        display: inline-flex;
+        border: 1px solid var(--border-soft);
+        border-radius: 3px;
+        overflow: hidden;
+      }
+
+      .segmented button {
+        border: none;
+        border-right: 1px solid var(--border-faint);
+        border-radius: 0;
+        font-size: 12px;
+        padding: 4px 9px;
+      }
+
+      .segmented button:last-child {
+        border-right: none;
+      }
+
+      .external-lock-note {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        padding: 3px 7px;
+        border: 1px dashed var(--border);
+        background: var(--bg-subtle);
+      }
+
+      .stage-workspace {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        overflow: hidden;
+        position: relative;
+      }
+
+      .stage-canvas {
+        flex: 1;
+        min-width: 0;
+        background: var(--bg-hatch);
+        padding: 20px;
+        overflow: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .stage-frame {
+        background: var(--bg);
+        border: 2px solid var(--border);
+        width: 100%;
+        max-width: 1160px;
+        min-height: 520px;
+        display: flex;
+        flex-direction: column;
+        transition: width 0.15s ease;
+      }
+
+      .stage-frame.tablet {
+        width: 768px;
+        max-width: 100%;
+      }
+
+      .stage-frame.mobile {
+        width: 390px;
+        max-width: 100%;
+      }
+
+      .stage-frame.wf-dark-preview {
+        background: #141416;
+        color: #f4f4f5;
+      }
+
+      .stage-frame.wf-dark-preview .mock-panel,
+      .stage-frame.wf-dark-preview .mock-card {
+        background: #1f1f23;
+        border-color: #52525b;
+      }
+
+      .stage-frame.wf-dark-preview button {
+        background: #27272a;
+        color: #f4f4f5;
+        border-color: #52525b;
+      }
+
+      .stage-frame.wf-dark-preview button[aria-pressed='true'] {
+        background: #f4f4f5;
+        color: #141416;
+      }
+
+      .stage-frame-bar {
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--border-faint);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        opacity: 0.8;
+      }
+
+      .stage-frame-body {
+        padding: 18px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      /* Interactive Lo-Fi Mockups inside Live Stage */
+      .mock-panel {
+        border: 1px solid var(--border-soft);
+        background: var(--bg-subtle);
+        padding: 12px;
+      }
+
+      .mock-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .stage-frame.mobile .mock-grid-3,
+      .mobile-sim .mock-grid-3 {
+        grid-template-columns: 1fr;
+      }
+
+      .mock-card {
+        border: 1px dashed var(--border-soft);
+        background: var(--bg);
+        padding: 10px;
+      }
+
+      .mock-workspace {
+        display: grid;
+        grid-template-columns: 170px 1fr 190px;
+        gap: 10px;
+        min-height: 320px;
+      }
+
+      .stage-frame.tablet .mock-workspace {
+        grid-template-columns: 140px 1fr;
+      }
+
+      .stage-frame.mobile .mock-workspace,
+      .mobile-sim .mock-workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .mock-task-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px;
+        border: 1px solid var(--border-faint);
+        margin-bottom: 6px;
+        cursor: pointer;
+      }
+
+      .mock-task-row.selected {
+        border: 1.5px solid var(--border);
+        font-weight: 700;
+      }
+
+      /* Spec Drawer */
+      .spec-drawer {
+        width: 340px;
+        flex-shrink: 0;
+        border-left: 1.5px solid var(--border);
+        background: var(--bg);
+        padding: 16px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .spec-drawer.hidden {
+        display: none;
+      }
+
+      .spec-heading {
+        margin: 0 0 6px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--ink-muted);
+      }
+
+      .token-list {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .token-btn {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+        text-align: left;
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        padding: 6px 8px;
+      }
+
+      .prompt-box {
+        border: 1px dashed var(--border-soft);
+        background: var(--bg-subtle);
+        padding: 10px;
+        font-size: 12.5px;
+        white-space: pre-wrap;
+      }
+
+      /* External Fallback Banner */
+      .fallback-banner {
+        border: 1.5px dashed var(--border);
+        background: var(--bg-subtle);
+        padding: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      /* =====================================================================
+         AUXILIARY OVERLAY: 2-UP COMPARE VIEW
+         ===================================================================== */
+      .compare-overlay {
+        position: fixed;
+        inset: 45px 0 0 0;
+        z-index: 80;
+        background: var(--bg);
+        display: flex;
+        flex-direction: column;
+      }
+
+      .mobile-sim .compare-overlay {
+        position: absolute;
+        inset: 0;
+      }
+
+      .compare-grid {
+        flex: 1;
+        overflow: auto;
+        padding: 18px 24px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+      }
+
+      .mobile-sim .compare-grid {
+        grid-template-columns: 1fr;
+        padding: 12px;
+      }
+
+      .compare-col {
+        border: 1.5px solid var(--border);
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      /* =====================================================================
+         MOBILE SIMULATION ADAPTATIONS (<= 390px)
+         ===================================================================== */
+      .mobile-sim .shell-header {
+        padding: 10px 12px;
+      }
+
+      .mobile-sim .brand-sub {
+        display: none;
+      }
+
+      .mobile-sim .header-controls {
+        min-width: 0;
+        width: 100%;
+      }
+
+      .mobile-sim .filter-bar {
+        padding: 10px 12px 6px;
+      }
+
+      .mobile-sim .tag-row {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 4px;
+      }
+
+      .mobile-sim .album-main {
+        padding: 8px 12px 24px;
+      }
+
+      .mobile-sim .album-grid.cols-3,
+      .mobile-sim .album-grid.cols-2 {
+        grid-template-columns: 1fr;
+      }
+
+      .mobile-sim .desktop-only {
+        display: none !important;
+      }
+
+      .mobile-sim .stage-canvas {
+        padding: 10px;
+      }
+
+      .mobile-sim .spec-drawer {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        max-height: 62%;
+        border-left: none;
+        border-top: 2px solid var(--border);
+        z-index: 10;
+      }
+
+      .mobile-bottom-bar {
+        display: none;
+        border-top: 1.5px solid var(--border);
+        padding: 8px 12px;
+        background: var(--bg);
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .mobile-sim .mobile-bottom-bar {
+        display: flex;
+      }
+
+      /* Toast */
+      .toast {
+        position: fixed;
+        top: 56px;
+        right: 16px;
+        z-index: 100;
+        background: var(--invert-bg);
+        color: var(--invert-ink);
+        padding: 8px 14px;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        border: 1px solid var(--border);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.15s ease;
+      }
+
+      .toast.visible {
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="proto-root"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      /* =====================================================================
+         WIREFRAME DATA (4 Real Seed Entries + 2 Architectural Edge Entries)
+         ===================================================================== */
+      const SCALE_LABELS = {
+        all: '전체',
+        theme: '테마',
+        section: '섹션',
+        product: '제품',
+      };
+
+      const SCALE_HINTS = {
+        all: '모든 스케일(테마 · 섹션 · 제품)의 엔트리를 한눈에 탐색합니다. 타일을 클릭하면 라이브 스테이지가 열립니다.',
+        theme: '테마(Theme): 프로젝트 전체에 적용할 컬러 · 타이포그래피 · 서피스 · 여백 규칙을 검증합니다.',
+        section: '섹션(Section): 랜딩 히어로, 벤토 그리드 등 단일 화면 블록의 레이아웃과 인터랙션을 검증합니다.',
+        product: '제품(Product): 사이드바 · 메인 보드 · 인스펙터 등 앱 전체 골격과 작업 흐름을 검증합니다.',
+      };
+
+      const ENTRIES = [
+        {
+          slug: 'theme-editorial-paper',
+          title: 'Editorial Paper System',
+          subtitle: '따뜻한 지면 질감, 세리프 헤드라인, 1px 잉크 구분선 중심의 아카이브·매거진형 디자인 테마',
+          scale: 'theme',
+          tags: ['editorial', 'minimal', 'warm', 'typography'],
+          sourceType: 'local',
+          coverMode: false,
+          defaultAppearance: 'light',
+          supportsThemeSync: true,
+          updatedAt: '2026-12-03',
+          notes: '콘텐츠 읽기 경험과 신뢰감을 강조하는 에디토리얼 톤. 여백과 1px 헤어라인 구분선, 세리프/산세리프 대비로 위계를 잡습니다.',
+          tokens: [
+            { name: '--paper-bg', value: '#FAF7F2' },
+            { name: '--ink-primary', value: '#1A1816' },
+            { name: '--accent-vermilion', value: '#C2410C' },
+            { name: '--font-display', value: "Georgia, 'Noto Serif KR', serif" },
+            { name: '--radius-card', value: '4px' },
+          ],
+          prompt: 'Warm Editorial Paper 디자인 테마로 UI를 구성해줘. 배경은 #FAF7F2, 본문 잉크는 #1A1816, 포인트 컬러는 #C2410C 하나만 절제해서 사용해.',
+        },
+        {
+          slug: 'theme-obsidian-signal',
+          title: 'Obsidian Signal System',
+          subtitle: '고대비 다크 서피스, 1px 정밀 그리드, 모노스페이스 텔레메트리 중심의 개발자·프로 툴 테마',
+          scale: 'theme',
+          tags: ['dark', 'devtools', 'precision', 'monospace'],
+          sourceType: 'local',
+          coverMode: false,
+          defaultAppearance: 'dark',
+          supportsThemeSync: true,
+          updatedAt: '2026-12-02',
+          notes: 'IDE·분석 콘솔처럼 밀도 높은 정보를 빠르게 판독하는 프로 툴 테마. 상태 시그널만 선별적으로 사용합니다.',
+          tokens: [
+            { name: '--obs-bg', value: '#0B0D10' },
+            { name: '--obs-panel', value: '#12151B' },
+            { name: '--signal-cyan', value: '#22D3EE' },
+            { name: '--signal-ok', value: '#34D399' },
+            { name: '--font-mono', value: "'JetBrains Mono', monospace" },
+          ],
+          prompt: 'Obsidian Signal 다크 프로 툴 테마로 UI를 설계해줘. 배경은 #0B0D10, 패널은 #12151B, 수치와 단축키는 모노스페이스 고정폭으로 정렬해줘.',
+        },
+        {
+          slug: 'section-kinetic-hero',
+          title: 'Kinetic Hero & Feature Bento',
+          subtitle: '탭 전환에 따라 우측 프리뷰 스테이지가 즉시 반응하는 인터랙티브 랜딩 히어로·벤토 섹션 시안',
+          scale: 'section',
+          tags: ['landing', 'hero', 'bento', 'interactive'],
+          sourceType: 'local',
+          coverMode: false,
+          defaultAppearance: 'light',
+          supportsThemeSync: true,
+          updatedAt: '2026-12-01',
+          notes: '첫 화면(Above-the-Fold)에서 가치 제안과 실제 작동 화면을 동시에 전달하는 섹션 패턴. 3단계 탭 전환에 따라 우측 프리뷰가 바뀝니다.',
+          tokens: [
+            { name: '--hero-bg', value: '#F8FAFC' },
+            { name: '--hero-brand', value: '#2563EB' },
+            { name: '--hero-ink', value: '#0F172A' },
+            { name: '--radius-bento', value: '16px' },
+          ],
+          prompt: '인터랙티브 랜딩 히어로 + 3열 벤토 섹션을 구현해줘. 좌측에 3단계 워크플로우 탭, 우측에 연동 프리뷰 카드 스테이지를 배치해줘.',
+        },
+        {
+          slug: 'section-cover-showcase',
+          title: 'Pricing Matrix & Comparison (Cover)',
+          subtitle: '무거운 인터랙션 대신 선택적 정적 커버 이미지를 사용하는 섹션 엔트리 예시',
+          scale: 'section',
+          tags: ['landing', 'pricing', 'minimal'],
+          sourceType: 'local',
+          coverMode: true,
+          defaultAppearance: 'light',
+          supportsThemeSync: true,
+          updatedAt: '2026-11-29',
+          notes: '앨범 그리드에서 iframe 부하를 줄이기 위해 cover 이미지를 지정한 엔트리. 클릭 시 라이브 스테이지에서는 실제 인터랙티브 화면이 로드됩니다.',
+          tokens: [
+            { name: '--surface-card', value: '#FFFFFF' },
+            { name: '--border-grid', value: '#E2E8F0' },
+          ],
+          prompt: '월간/연간 토글과 3단 요금제 비교표 섹션을 미니멀한 1px 보더 구조로 구현해줘.',
+        },
+        {
+          slug: 'product-studio-workspace',
+          title: 'Looma Studio Workspace',
+          subtitle: '사이드바 내비게이션·작업 상태 토글·우측 인스펙터가 실제로 동작하는 제품 단위 웹앱 시안',
+          scale: 'product',
+          tags: ['product', 'workspace', 'saas', 'interactive'],
+          sourceType: 'local',
+          coverMode: false,
+          defaultAppearance: 'light',
+          supportsThemeSync: true,
+          updatedAt: '2026-12-03',
+          notes: '단일 섹션을 넘어 실제 제품 1개의 화면 골격(사이드바 + 메인 리스트 + 우측 인스펙터)과 상태 순환 흐름을 검증하는 제품 스케일 엔트리입니다.',
+          tokens: [
+            { name: '--app-bg', value: '#F7F7F5' },
+            { name: '--app-sidebar', value: '#EFEFEB' },
+            { name: '--app-accent', value: '#4F46E5' },
+            { name: '--sidebar-width', value: '220px' },
+          ],
+          prompt: '좌측 220px 뉴트럴 사이드바, 중앙 리스트, 우측 인스펙터 3단 워크스페이스 UI를 구현해줘. 상태 뱃지 클릭 시 대기→진행→완료가 순환되도록 해줘.',
+        },
+        {
+          slug: 'product-external-reference',
+          title: 'External SaaS Docs Reference',
+          subtitle: '외부 URL 임베드 방식의 제품 엔트리 — 테마 동기화 미지원 및 임베드 차단 폴백 검증용',
+          scale: 'product',
+          tags: ['external', 'product', 'docs', 'saas'],
+          sourceType: 'external',
+          externalUrl: 'https://example.com/design-reference',
+          coverMode: false,
+          defaultAppearance: 'light',
+          supportsThemeSync: false,
+          updatedAt: '2026-11-28',
+          notes: '로컬 HTML 없이 외부 라이브 URL을 쇼케이스에 등록한 하이브리드 엔트리입니다. postMessage 테마 동기화가 불가하므로 툴바에서 제약을 명시합니다.',
+          tokens: [
+            { name: '--ref-note', value: '외부 URL 엔트리는 수동 추출 토큰만 기록' },
+          ],
+          prompt: '좌측 목차 트리 + 중앙 문서 본문 + 우측 On-This-Page 앵커 3단 문서 제품 레이아웃을 참고해 설계해줘.',
+        },
+      ];
+
+      /* =====================================================================
+         IN-MEMORY PROTOTYPE STATE
+         ===================================================================== */
+      const state = {
+        shellTheme: 'light',
+        showAnnotations: true,
+        mobileSim: false,
+        activeScenario: 'default',
+
+        // Album state
+        activeScale: 'all',
+        activeTags: new Set(),
+        searchQuery: '',
+        sortBy: 'recent', // 'recent' | 'scale' | 'title'
+        onlyPinned: false,
+        gridCols: 3, // 3 | 2
+        pinnedSlugs: ['theme-editorial-paper'],
+
+        // Live Stage state
+        selectedSlug: null,
+        viewport: 'desktop', // 'desktop' | 'tablet' | 'mobile'
+        stageAppearance: 'light',
+        specOpen: true,
+        simulateExternalBlocked: false,
+
+        // Compare overlay
+        compareOpen: false,
+
+        // Interactive mockup state inside Live Stage
+        mockHeroStep: 0,
+        mockThemeTab: 0,
+        mockTasks: [
+          { id: 1, title: '온보딩 플로우 IA 확정', status: '완료', owner: 'UX' },
+          { id: 2, title: '라이브 스테이지 툴바 밀도 점검', status: '진행', owner: 'UI' },
+          { id: 3, title: '외부 URL 폴백 안내 문구 검토', status: '대기', owner: 'PM' },
+        ],
+        mockSelectedTaskId: 2,
+      };
+
+      const ALL_TAGS = Array.from(new Set(ENTRIES.flatMap((e) => e.tags))).sort();
+      let toastTimer = null;
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('visible'), 1800);
+      }
+
+      function getFilteredEntries() {
+        const q = state.searchQuery.trim().toLowerCase();
+        const scaleRank = { theme: 1, section: 2, product: 3 };
+        return ENTRIES.filter((e) => {
+          if (state.activeScale !== 'all' && e.scale !== state.activeScale) return false;
+          if (state.onlyPinned && !state.pinnedSlugs.includes(e.slug)) return false;
+          for (const t of state.activeTags) {
+            if (!e.tags.includes(t)) return false;
+          }
+          if (q) {
+            const hay = `${e.title} ${e.subtitle} ${e.tags.join(' ')} ${e.slug}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        }).sort((a, b) => {
+          if (state.sortBy === 'title') return a.title.localeCompare(b.title);
+          if (state.sortBy === 'scale') return scaleRank[a.scale] - scaleRank[b.scale];
+          return b.updatedAt.localeCompare(a.updatedAt);
+        });
+      }
+
+      function applyScenario(key) {
+        state.activeScenario = key;
+        state.compareOpen = false;
+        state.simulateExternalBlocked = false;
+
+        if (key === 'default') {
+          state.mobileSim = false;
+          state.activeScale = 'all';
+          state.activeTags = new Set();
+          state.searchQuery = '';
+          state.onlyPinned = false;
+          state.selectedSlug = null;
+        } else if (key === 'filter') {
+          state.mobileSim = false;
+          state.activeScale = 'theme';
+          state.activeTags = new Set(['dark']);
+          state.searchQuery = 'signal';
+          state.onlyPinned = false;
+          state.selectedSlug = null;
+        } else if (key === 'empty') {
+          state.mobileSim = false;
+          state.activeScale = 'product';
+          state.activeTags = new Set(['editorial']);
+          state.searchQuery = '존재하지않는스타일';
+          state.onlyPinned = false;
+          state.selectedSlug = null;
+        } else if (key === 'stage-local') {
+          state.mobileSim = false;
+          state.activeScale = 'all';
+          state.activeTags = new Set();
+          state.searchQuery = '';
+          state.selectedSlug = 'product-studio-workspace';
+          state.viewport = 'desktop';
+          state.stageAppearance = 'light';
+          state.specOpen = true;
+        } else if (key === 'stage-external') {
+          state.mobileSim = false;
+          state.selectedSlug = 'product-external-reference';
+          state.viewport = 'desktop';
+          state.stageAppearance = 'light';
+          state.specOpen = true;
+          state.simulateExternalBlocked = false;
+        } else if (key === 'compare') {
+          state.mobileSim = false;
+          state.selectedSlug = null;
+          state.pinnedSlugs = ['theme-editorial-paper', 'theme-obsidian-signal'];
+          state.compareOpen = true;
+        } else if (key === 'mobile') {
+          state.mobileSim = true;
+          state.activeScale = 'all';
+          state.activeTags = new Set();
+          state.searchQuery = '';
+          state.selectedSlug = null;
+          state.specOpen = false;
+        }
+        render();
+      }
+
+      function openStage(slug) {
+        const entry = ENTRIES.find((e) => e.slug === slug);
+        if (!entry) return;
+        state.selectedSlug = slug;
+        state.stageAppearance = entry.defaultAppearance;
+        state.viewport = state.mobileSim ? 'mobile' : 'desktop';
+        state.specOpen = !state.mobileSim;
+        state.compareOpen = false;
+        state.simulateExternalBlocked = false;
+        render();
+      }
+
+      function togglePin(slug) {
+        const idx = state.pinnedSlugs.indexOf(slug);
+        if (idx >= 0) {
+          state.pinnedSlugs.splice(idx, 1);
+          showToast('후보 핀 해제됨');
+        } else {
+          if (state.pinnedSlugs.length >= 3) {
+            showToast('후보는 최대 3개까지 핀할 수 있습니다 (비교는 2개 기준)');
+            return;
+          }
+          state.pinnedSlugs.push(slug);
+          showToast('후보 트레이에 핀 추가됨');
+        }
+        render();
+      }
+
+      /* =====================================================================
+         SCHEMATIC MINI-PREVIEWS (ALBUM TILES)
+         ===================================================================== */
+      function renderMiniPreview(entry) {
+        if (entry.coverMode) {
+          return `<div class="wf-cover-box">[ STATIC COVER IMAGE · cover.png ]</div>`;
+        }
+        const darkClass = entry.defaultAppearance === 'dark' ? 'is-dark' : '';
+        if (entry.sourceType === 'external') {
+          return `
+            <div class="wf-mini">
+              <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10px;border-bottom:1px solid var(--border-faint);padding-bottom:4px;">
+                <span>[URL] https://example.com/...</span>
+                <span>EXTERNAL</span>
+              </div>
+              <div style="display:grid;grid-template-columns:46px 1fr 40px;gap:6px;flex:1;">
+                <div class="wf-box"></div>
+                <div style="display:flex;flex-direction:column;gap:5px;">
+                  <div class="wf-line" style="width:65%"></div>
+                  <div class="wf-line" style="width:92%"></div>
+                  <div class="wf-box" style="flex:1"></div>
+                </div>
+                <div class="wf-box"></div>
+              </div>
+            </div>
+          `;
+        }
+        if (entry.scale === 'theme') {
+          return `
+            <div class="wf-mini ${darkClass}">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div class="wf-line" style="width:48%;height:10px;"></div>
+                <div style="display:flex;gap:3px;">
+                  <span style="width:10px;height:10px;border:1px solid currentColor;display:inline-block;"></span>
+                  <span style="width:10px;height:10px;border:1px solid currentColor;display:inline-block;background:currentColor;opacity:.4;"></span>
+                  <span style="width:10px;height:10px;border:1px solid currentColor;display:inline-block;background:currentColor;"></span>
+                </div>
+              </div>
+              <div class="wf-line" style="width:82%"></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1;margin-top:2px;">
+                <div class="wf-box" style="padding:5px;font-family:var(--font-mono);font-size:9px;">Aa Specimen</div>
+                <div class="wf-box" style="padding:5px;font-family:var(--font-mono);font-size:9px;">[Button] [Input]</div>
+              </div>
+            </div>
+          `;
+        }
+        if (entry.scale === 'section') {
+          return `
+            <div class="wf-mini ${darkClass}">
+              <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:6px;flex:1;">
+                <div style="display:flex;flex-direction:column;gap:4px;">
+                  <div class="wf-line" style="width:85%;height:10px;"></div>
+                  <div class="wf-line" style="width:60%;"></div>
+                  <div class="wf-box" style="height:18px;margin-top:auto;"></div>
+                </div>
+                <div class="wf-box" style="display:grid;place-items:center;font-family:var(--font-mono);font-size:9px;">[HERO STAGE]</div>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;height:26px;">
+                <div class="wf-box"></div><div class="wf-box"></div><div class="wf-box"></div>
+              </div>
+            </div>
+          `;
+        }
+        return `
+          <div class="wf-mini ${darkClass}">
+            <div style="display:grid;grid-template-columns:42px 1fr 50px;gap:5px;flex:1;">
+              <div class="wf-box" style="padding:3px;font-family:var(--font-mono);font-size:8px;">NAV</div>
+              <div style="display:flex;flex-direction:column;gap:4px;">
+                <div class="wf-line" style="width:55%;"></div>
+                <div class="wf-box" style="flex:1;"></div>
+                <div class="wf-box" style="flex:1;"></div>
+              </div>
+              <div class="wf-box" style="padding:3px;font-family:var(--font-mono);font-size:8px;">SPEC</div>
+            </div>
+          </div>
+        `;
+      }
+
+      /* =====================================================================
+         INTERACTIVE LO-FI MOCKUPS INSIDE LIVE STAGE
+         ===================================================================== */
+      function renderLiveMockup(entry) {
+        if (entry.sourceType === 'external') {
+          return `
+            <div class="fallback-banner">
+              <div>
+                <strong>외부 URL 임베드 시뮬레이션</strong>
+                <div class="mono" style="margin-top:2px;">대상: ${entry.externalUrl}</div>
+              </div>
+              <button type="button" id="toggle-ext-blocked" aria-pressed="${state.simulateExternalBlocked}">
+                ${state.simulateExternalBlocked ? '차단 해제 상태 보기' : '시뮬레이션: X-Frame-Options 차단 상태 보기'}
+              </button>
+            </div>
+            ${
+              state.simulateExternalBlocked
+                ? `
+                  <div class="empty-state" style="margin-top:8px;">
+                    <div class="mono">[ IFRAME BLOCKED FALLBACK ]</div>
+                    <strong>이 외부 URL은 보안 정책(X-Frame-Options / CSP)으로 인해 쇼케이스 내부 표시를 거부했습니다.</strong>
+                    <div style="font-size:12.5px;color:var(--ink-muted);">우측 스펙·메모는 여기서 확인하고, 실제 화면은 새 탭에서 열어 검증하세요.</div>
+                    <button type="button" class="btn-active" id="fallback-open-tab">새 탭에서 직접 열기 ↗</button>
+                  </div>
+                `
+                : `
+                  <div class="mock-panel" style="flex:1;display:flex;flex-direction:column;gap:10px;">
+                    <div class="mono">[EXTERNAL IFRAME LOADED — 셸 테마와 독립적으로 렌더링됨]</div>
+                    <div class="mock-workspace" style="min-height:240px;">
+                      <div class="mock-card">
+                        <div class="mono">DOCS TREE</div>
+                        <p style="font-size:12px;">• Getting Started<br/>• Core API<br/>• Webhooks</p>
+                      </div>
+                      <div class="mock-card">
+                        <strong>External Reference Page</strong>
+                        <p style="font-size:12.5px;color:var(--ink-muted);">외부 사이트는 postMessage 테마 동기화가 불가하므로, 상단 Light/Dark 토글이 비활성화되고 사유 배지가 표시됩니다.</p>
+                      </div>
+                      <div class="mock-card desktop-only">
+                        <div class="mono">ON THIS PAGE</div>
+                        <p style="font-size:11.5px;">Overview<br/>Endpoints<br/>Errors</p>
+                      </div>
+                    </div>
+                  </div>
+                `
+            }
+          `;
+        }
+
+        if (entry.scale === 'theme') {
+          const tabNames = ['타이포그래피', '컴포넌트', '서피스·보더'];
+          const tabBodies = [
+            `<div class="mock-card">
+               <div class="mono">H1 DISPLAY SPECIMEN</div>
+               <h3 style="margin:6px 0;">비주얼 방향을 착수 전에 체감합니다</h3>
+               <p style="margin:0;font-size:13px;opacity:.8;">본문 가독성, 줄간격, 보조 메타 텍스트의 대비를 라이트/다크 전환으로 즉시 확인합니다.</p>
+             </div>`,
+            `<div class="mock-card" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+               <button type="button" class="btn-active" onclick="showToast('프리뷰 내부 Primary 버튼 클릭됨')">Primary Action</button>
+               <button type="button" onclick="showToast('프리뷰 내부 Secondary 버튼 클릭됨')">Secondary</button>
+               <input type="text" placeholder="입력 필드 포커스 테스트..." style="padding:5px 8px;border:1px solid var(--border-soft);background:transparent;" />
+             </div>`,
+            `<div class="mock-grid-3">
+               <div class="mock-card"><div class="mono">SURFACE 01</div><p style="font-size:12px;">Base Canvas</p></div>
+               <div class="mock-card"><div class="mono">SURFACE 02</div><p style="font-size:12px;">Elevated Card</p></div>
+               <div class="mock-card"><div class="mono">BORDER 1PX</div><p style="font-size:12px;">Hairline Divider</p></div>
+             </div>`,
+          ];
+          return `
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <div>
+                <div class="mono">THEME SPECIMEN (INTERACTIVE WIREFRAME)</div>
+                <strong>${entry.title}</strong>
+              </div>
+              <div class="segmented">
+                ${tabNames
+                  .map(
+                    (name, i) =>
+                      `<button type="button" data-mock-theme-tab="${i}" aria-pressed="${state.mockThemeTab === i}">${name}</button>`
+                  )
+                  .join('')}
+              </div>
+            </div>
+            ${tabBodies[state.mockThemeTab]}
+            <div class="mock-panel mono">현재 스테이지 테마 모드: ${state.stageAppearance.toUpperCase()} · 상단 Light/Dark 버튼으로 즉시 전환 테스트 가능</div>
+          `;
+        }
+
+        if (entry.scale === 'section') {
+          const steps = [
+            { label: '01. 탐색', desc: '앨범 그리드에서 스케일과 태그로 비주얼 후보를 빠르게 좁힙니다.' },
+            { label: '02. 라이브 검증', desc: '라이브 스테이지에서 실제 클릭과 반응형 뷰포트를 확인합니다.' },
+            { label: '03. 핸드오프', desc: '확정된 엔트리의 CSS 변수와 착수 프롬프트를 복사합니다.' },
+          ];
+          const cur = steps[state.mockHeroStep];
+          return `
+            <div style="display:grid;grid-template-columns:${state.viewport === 'mobile' || state.mobileSim ? '1fr' : '1fr 1.15fr'};gap:12px;">
+              <div class="mock-panel" style="display:flex;flex-direction:column;gap:10px;">
+                <div class="mono">HERO COPY + WORKFLOW TABS</div>
+                <strong style="font-size:17px;">클릭에 반응하는 인터랙티브 히어로 섹션</strong>
+                <div style="display:flex;flex-direction:column;gap:5px;">
+                  ${steps
+                    .map(
+                      (s, i) =>
+                        `<button type="button" style="text-align:left;" data-mock-hero-step="${i}" aria-pressed="${state.mockHeroStep === i}">${s.label}</button>`
+                    )
+                    .join('')}
+                </div>
+              </div>
+              <div class="mock-card" style="display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:180px;">
+                <div class="mono">[LINKED PREVIEW STAGE · STEP ${state.mockHeroStep + 1}]</div>
+                <strong>${cur.label}</strong>
+                <p style="margin:0;font-size:13px;opacity:.85;">${cur.desc}</p>
+              </div>
+            </div>
+            <div class="mock-grid-3">
+              <div class="mock-card"><div class="mono">BENTO 01</div><p style="font-size:12px;margin:4px 0 0;">iframe 격리 렌더링</p></div>
+              <div class="mock-card"><div class="mono">BENTO 02</div><p style="font-size:12px;margin:4px 0 0;">로컬 자동 등록</p></div>
+              <div class="mock-card"><div class="mono">BENTO 03</div><p style="font-size:12px;margin:4px 0 0;">원클릭 토큰 복사</p></div>
+            </div>
+          `;
+        }
+
+        // Product scale interactive workspace
+        const doneCount = state.mockTasks.filter((t) => t.status === '완료').length;
+        const selectedTask = state.mockTasks.find((t) => t.id === state.mockSelectedTaskId) || state.mockTasks[0];
+        return `
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border-faint);padding-bottom:8px;">
+            <strong>Looma Workspace (클릭해 상태 순환 테스트)</strong>
+            <span class="mono">진행률: ${doneCount}/${state.mockTasks.length} 완료</span>
+          </div>
+          <div class="mock-workspace">
+            <div class="mock-panel">
+              <div class="mono" style="margin-bottom:8px;">SIDEBAR NAV</div>
+              <div style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;">
+                <div>▸ 전체 작업 (${state.mockTasks.length})</div>
+                <div style="opacity:.65;">• 진행 중</div>
+                <div style="opacity:.65;">• 아카이브</div>
+              </div>
+            </div>
+            <div class="mock-card">
+              <div class="mono" style="margin-bottom:8px;">TASK LIST (상태 버튼 클릭 시 대기→진행→완료)</div>
+              ${state.mockTasks
+                .map(
+                  (t) => `
+                  <div class="mock-task-row ${t.id === selectedTask.id ? 'selected' : ''}" data-select-task="${t.id}">
+                    <span>${t.title}</span>
+                    <button type="button" class="mono" data-cycle-task="${t.id}">[${t.status}]</button>
+                  </div>
+                `
+                )
+                .join('')}
+            </div>
+            <div class="mock-panel">
+              <div class="mono" style="margin-bottom:6px;">INSPECTOR</div>
+              <strong>${selectedTask.title}</strong>
+              <p class="mono" style="margin:6px 0;">상태: ${selectedTask.status}<br/>담당: ${selectedTask.owner}</p>
+              <div style="font-size:12px;opacity:.75;">제품 스케일 엔트리는 실제 3단 골격과 상호작용 밀도를 검증합니다.</div>
+            </div>
+          </div>
+        `;
+      }
+
+      /* =====================================================================
+         RENDERERS
+         ===================================================================== */
+      function renderProtoStrip() {
+        const scenarios = [
+          ['default', '1. 기본 앨범'],
+          ['filter', '2. 검색·필터'],
+          ['empty', '3. 빈 상태'],
+          ['stage-local', '4. 라이브 스테이지'],
+          ['stage-external', '5. 외부 URL 제약'],
+          ['compare', '6. 후보 비교(2-up)'],
+          ['mobile', '7. 모바일(390px)'],
+        ];
+        const currentView = state.compareOpen
+          ? 'compare'
+          : state.selectedSlug
+          ? `stage:${state.selectedSlug}`
+          : 'album';
+
+        return `
+          <div class="proto-strip">
+            <div class="proto-title">
+              <span class="proto-badge">WIREFRAME v1</span>
+              <span>IA · User Flow 검증 프로토타입</span>
+            </div>
+            <div class="proto-scenarios">
+              ${scenarios
+                .map(
+                  ([key, label]) =>
+                    `<button type="button" data-scenario="${key}" aria-pressed="${state.activeScenario === key}">${label}</button>`
+                )
+                .join('')}
+              <button type="button" id="toggle-annotations" aria-pressed="${state.showAnnotations}">
+                UX 주석 ${state.showAnnotations ? 'ON' : 'OFF'}
+              </button>
+            </div>
+            <div class="proto-meta">
+              <span>state: ${currentView} | scale=${state.activeScale} | pins=${state.pinnedSlugs.length} | ${state.mobileSim ? '390px' : 'desktop'}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderAlbum() {
+        const filtered = getFilteredEntries();
+        const counts = {
+          all: ENTRIES.length,
+          theme: ENTRIES.filter((e) => e.scale === 'theme').length,
+          section: ENTRIES.filter((e) => e.scale === 'section').length,
+          product: ENTRIES.filter((e) => e.scale === 'product').length,
+        };
+        const hasFilters =
+          state.activeScale !== 'all' ||
+          state.activeTags.size > 0 ||
+          state.searchQuery.trim() !== '' ||
+          state.onlyPinned;
+
+        return `
+          <header class="shell-header">
+            <div class="shell-header-inner">
+              <div class="brand">
+                <div class="brand-mark">VP</div>
+                <div>
+                  <h1 class="brand-title">Visual Preview Album</h1>
+                  <p class="brand-sub">착수 전에 비주얼 방향을 탐색하고 라이브 스테이지로 검증하는 쇼케이스</p>
+                </div>
+              </div>
+              <div class="header-controls">
+                <div class="search-box">
+                  <input
+                    id="search-input"
+                    class="search-input"
+                    type="search"
+                    placeholder="엔트리, 태그, 키워드 검색..."
+                    value="${state.searchQuery.replaceAll('"', '&quot;')}"
+                  />
+                  <span class="search-kbd">/</span>
+                </div>
+                <button type="button" id="toggle-shell-theme">
+                  ${state.shellTheme === 'dark' ? '☀ 라이트' : '☾ 다크'}
+                </button>
+              </div>
+            </div>
+          </header>
+
+          <section class="filter-bar" aria-label="엔트리 필터">
+            <div class="filter-row">
+              <div class="scale-tabs" role="group" aria-label="스케일 필터">
+                ${['all', 'theme', 'section', 'product']
+                  .map(
+                    (s) => `
+                    <button type="button" class="scale-tab" data-scale="${s}" aria-pressed="${state.activeScale === s}">
+                      <span>${SCALE_LABELS[s]}</span>
+                      <span class="tab-count">${counts[s]}</span>
+                    </button>
+                  `
+                  )
+                  .join('')}
+                <span class="anno">[M1] 1차 축: 스케일 분리</span>
+              </div>
+
+              <div class="filter-right">
+                <button type="button" id="toggle-only-pinned" aria-pressed="${state.onlyPinned}">
+                  후보만 (${state.pinnedSlugs.length})
+                </button>
+                <select id="sort-select" class="filter-select" aria-label="정렬">
+                  <option value="recent" ${state.sortBy === 'recent' ? 'selected' : ''}>최근 업데이트순</option>
+                  <option value="scale" ${state.sortBy === 'scale' ? 'selected' : ''}>스케일순</option>
+                  <option value="title" ${state.sortBy === 'title' ? 'selected' : ''}>이름순</option>
+                </select>
+                <div class="segmented desktop-only" role="group" aria-label="그리드 밀도">
+                  <button type="button" data-cols="3" aria-pressed="${state.gridCols === 3}">3열</button>
+                  <button type="button" data-cols="2" aria-pressed="${state.gridCols === 2}">2열</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="scale-hint-bar">
+              <span><strong>${SCALE_LABELS[state.activeScale]}</strong> — ${SCALE_HINTS[state.activeScale]}</span>
+              <span class="mono">표시: ${filtered.length} / ${ENTRIES.length} 엔트리</span>
+            </div>
+
+            <div class="tag-row" role="group" aria-label="태그 필터">
+              ${ALL_TAGS.map(
+                (t) =>
+                  `<button type="button" class="tag-pill" data-tag="${t}" aria-pressed="${state.activeTags.has(t)}">#${t}</button>`
+              ).join('')}
+              ${hasFilters ? `<button type="button" id="reset-filters">✕ 필터 초기화</button>` : ''}
+            </div>
+          </section>
+
+          <main class="album-main">
+            ${
+              filtered.length === 0
+                ? `
+                  <div class="empty-state">
+                    <div class="mono">[ EMPTY STATE · 결과 0건 ]</div>
+                    <strong>현재 조건에 일치하는 엔트리가 없습니다.</strong>
+                    <div class="mono">
+                      스케일: ${SCALE_LABELS[state.activeScale]}
+                      ${state.activeTags.size ? ` · 태그: ${Array.from(state.activeTags).map((t) => '#' + t).join(', ')}` : ''}
+                      ${state.searchQuery ? ` · 검색어: "${state.searchQuery}"` : ''}
+                      ${state.onlyPinned ? ' · 후보만 보기 활성' : ''}
+                    </div>
+                    <button type="button" class="btn-active" id="empty-reset-btn">모든 필터 초기화</button>
+                  </div>
+                `
+                : `
+                  <div style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap;">
+                    <span class="anno">[M2] 앨범 축소 프리뷰는 조작 불가 · 클릭 시 라이브 스테이지 진입</span>
+                    <span class="anno">[M3] 후보 핀(📌)으로 2개 이상 담아 나란히 비교</span>
+                  </div>
+                  <div class="album-grid cols-${state.gridCols}">
+                    ${filtered
+                      .map((entry) => {
+                        const isPinned = state.pinnedSlugs.includes(entry.slug);
+                        return `
+                          <article class="entry-tile" tabindex="0" role="button" data-open-stage="${entry.slug}">
+                            <div class="entry-preview">
+                              ${renderMiniPreview(entry)}
+                              <div class="entry-hover-cta">라이브 스테이지에서 체험 ↗</div>
+                            </div>
+                            <div class="entry-body">
+                              <div class="entry-meta-row">
+                                <div class="entry-meta-left">
+                                  <span class="scale-badge">${SCALE_LABELS[entry.scale]}</span>
+                                  <span class="source-chip">${entry.sourceType === 'external' ? 'external url' : `entries/${entry.slug}`}</span>
+                                </div>
+                                <button type="button" class="pin-btn" data-pin-slug="${entry.slug}" aria-pressed="${isPinned}">
+                                  ${isPinned ? '📌 핀됨' : '+ 후보 핀'}
+                                </button>
+                              </div>
+                              <h2 class="entry-title">${entry.title}</h2>
+                              <p class="entry-sub">${entry.subtitle}</p>
+                              <div class="entry-tags">
+                                ${entry.tags.map((t) => `<span class="entry-tag">#${t}</span>`).join('')}
+                              </div>
+                            </div>
+                          </article>
+                        `;
+                      })
+                      .join('')}
+                  </div>
+                `
+            }
+          </main>
+
+          ${
+            state.pinnedSlugs.length > 0 && !state.selectedSlug && !state.compareOpen
+              ? `
+                <div class="shortlist-tray" role="region" aria-label="후보 트레이">
+                  <span class="mono"><strong>후보 (${state.pinnedSlugs.length})</strong></span>
+                  ${state.pinnedSlugs
+                    .map((slug) => {
+                      const e = ENTRIES.find((x) => x.slug === slug);
+                      return `<span class="tray-chip">${e ? e.title : slug} <button type="button" data-pin-slug="${slug}" aria-label="제거">×</button></span>`;
+                    })
+                    .join('')}
+                  <button type="button" class="btn-active" id="open-compare" ${state.pinnedSlugs.length < 2 ? 'disabled' : ''}>
+                    나란히 비교 (${Math.min(state.pinnedSlugs.length, 2)})
+                  </button>
+                  <button type="button" id="clear-pins">비우기</button>
+                  <span class="anno">[검토 포인트 #2] 후보 트레이 필요성 확인</span>
+                </div>
+              `
+              : ''
+          }
+        `;
+      }
+
+      function renderLiveStage() {
+        const entry = ENTRIES.find((e) => e.slug === state.selectedSlug);
+        if (!entry) return '';
+        const list = getFilteredEntries();
+        const navList = list.some((e) => e.slug === entry.slug) ? list : ENTRIES;
+        const idx = navList.findIndex((e) => e.slug === entry.slug);
+        const prevEntry = navList[(idx - 1 + navList.length) % navList.length];
+        const nextEntry = navList[(idx + 1) % navList.length];
+        const isPinned = state.pinnedSlugs.includes(entry.slug);
+
+        return `
+          <div class="stage-overlay" role="dialog" aria-modal="true" aria-label="${entry.title} 라이브 스테이지">
+            <div class="stage-toolbar">
+              <div class="stage-group">
+                <button type="button" id="close-stage">← 앨범</button>
+                <span class="scale-badge">${SCALE_LABELS[entry.scale]}</span>
+                <strong>${entry.title}</strong>
+                <div class="segmented" role="group" aria-label="인접 엔트리 이동">
+                  <button type="button" data-jump-slug="${prevEntry.slug}" title="이전 엔트리 (←)">‹ 이전</button>
+                  <button type="button" disabled style="opacity:.85;cursor:default;">${idx + 1}/${navList.length}</button>
+                  <button type="button" data-jump-slug="${nextEntry.slug}" title="다음 엔트리 (→)">다음 ›</button>
+                </div>
+              </div>
+
+              <div class="stage-group">
+                <div class="segmented desktop-only" role="group" aria-label="뷰포트 프리셋">
+                  <button type="button" data-viewport="desktop" aria-pressed="${state.viewport === 'desktop'}">Desktop</button>
+                  <button type="button" data-viewport="tablet" aria-pressed="${state.viewport === 'tablet'}">Tablet 768</button>
+                  <button type="button" data-viewport="mobile" aria-pressed="${state.viewport === 'mobile'}">Mobile 390</button>
+                </div>
+
+                <div class="segmented" role="group" aria-label="엔트리 테마 모드">
+                  <button type="button" data-stage-theme="light" aria-pressed="${state.stageAppearance === 'light'}" ${entry.supportsThemeSync ? '' : 'disabled'}>Light</button>
+                  <button type="button" data-stage-theme="dark" aria-pressed="${state.stageAppearance === 'dark'}" ${entry.supportsThemeSync ? '' : 'disabled'}>Dark</button>
+                </div>
+
+                ${
+                  !entry.supportsThemeSync
+                    ? `<span class="external-lock-note">[M4] 외부 URL · 테마 동기화 미지원</span>`
+                    : ''
+                }
+              </div>
+
+              <div class="stage-group">
+                <button type="button" class="desktop-only" data-pin-slug="${entry.slug}" aria-pressed="${isPinned}">
+                  ${isPinned ? '📌 핀됨' : '+ 후보 핀'}
+                </button>
+                <button type="button" class="btn-active desktop-only" id="quick-copy-prompt">프롬프트 복사</button>
+                <button type="button" class="desktop-only" id="open-new-tab">새 탭 ↗</button>
+                <button type="button" class="desktop-only" id="toggle-spec" aria-pressed="${state.specOpen}">
+                  ${state.specOpen ? '스펙 닫기' : '스펙 · 토큰'}
+                </button>
+              </div>
+            </div>
+
+            <div class="stage-workspace">
+              <div class="stage-canvas">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+                  <span class="anno">[M5] 상단 빠른 프롬프트 복사 + 스펙 서랍 토글로 체험 공간 확보</span>
+                  ${state.mobileSim ? `<span class="anno">[M6] 모바일에서는 뷰포트 프리셋 숨김 · 스펙은 하단 시트로 전환</span>` : ''}
+                </div>
+                <div class="stage-frame ${state.viewport} ${state.stageAppearance === 'dark' && entry.supportsThemeSync ? 'wf-dark-preview' : ''}">
+                  <div class="stage-frame-bar">
+                    <span>LIVE STAGE IFRAME (${entry.sourceType === 'external' ? entry.externalUrl : `entries/${entry.slug}/index.html`})</span>
+                    <span>${state.viewport.toUpperCase()} · ${entry.supportsThemeSync ? state.stageAppearance.toUpperCase() : 'EXTERNAL'}</span>
+                  </div>
+                  <div class="stage-frame-body">
+                    ${renderLiveMockup(entry)}
+                  </div>
+                </div>
+              </div>
+
+              <aside class="spec-drawer ${state.specOpen ? '' : 'hidden'}">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong>스펙 · 핸드오프</strong>
+                  <button type="button" id="close-spec-btn">닫기 ✕</button>
+                </div>
+
+                <div>
+                  <h3 class="spec-heading">방향성 메모</h3>
+                  <p style="margin:0;font-size:13px;">${entry.notes}</p>
+                </div>
+
+                <div>
+                  <h3 class="spec-heading">핵심 디자인 토큰 (클릭 시 복사)</h3>
+                  <div class="token-list">
+                    ${entry.tokens
+                      .map(
+                        (tok) =>
+                          `<button type="button" class="token-btn" data-copy-text="${tok.value}" data-copy-label="${tok.name}">
+                             <span>${tok.name}</span>
+                             <span>${tok.value}</span>
+                           </button>`
+                      )
+                      .join('')}
+                  </div>
+                  <button type="button" id="copy-css-vars" style="width:100%;margin-top:6px;">CSS 변수 전체 복사</button>
+                </div>
+
+                <div>
+                  <h3 class="spec-heading">디자인·개발 착수 프롬프트</h3>
+                  <div class="prompt-box">${entry.prompt}</div>
+                  <button type="button" class="btn-active" id="drawer-copy-prompt" style="width:100%;margin-top:6px;">착수 프롬프트 복사</button>
+                </div>
+
+                <div class="mono" style="border-top:1px dashed var(--border-faint);padding-top:10px;color:var(--ink-faint);">
+                  소스: ${entry.sourceType === 'external' ? entry.externalUrl : `entries/${entry.slug}`}<br/>
+                  업데이트: ${entry.updatedAt}
+                </div>
+              </aside>
+            </div>
+
+            <div class="mobile-bottom-bar">
+              <button type="button" id="mobile-toggle-spec" aria-pressed="${state.specOpen}" style="flex:1;">
+                ${state.specOpen ? '스펙 시트 닫기' : '▲ 스펙 · 토큰 · 프롬프트'}
+              </button>
+              <button type="button" class="btn-active" id="mobile-copy-prompt">프롬프트 복사</button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderCompare() {
+        if (!state.compareOpen) return '';
+        const pair = state.pinnedSlugs
+          .slice(0, 2)
+          .map((slug) => ENTRIES.find((e) => e.slug === slug))
+          .filter(Boolean);
+
+        return `
+          <div class="compare-overlay" role="dialog" aria-modal="true" aria-label="후보 엔트리 비교">
+            <div class="stage-toolbar">
+              <div class="stage-group">
+                <button type="button" id="close-compare">← 앨범으로</button>
+                <strong>후보 엔트리 나란히 비교 (2-up)</strong>
+                <span class="anno">[M3] 앨범↔스테이지 왕복 피로 해소용 비교 오버레이</span>
+              </div>
+              <div class="stage-group">
+                <span class="mono">선택된 후보 ${pair.length}건</span>
+              </div>
+            </div>
+
+            <div class="compare-grid">
+              ${pair
+                .map(
+                  (e) => `
+                  <div class="compare-col">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                      <div>
+                        <span class="scale-badge">${SCALE_LABELS[e.scale]}</span>
+                        <strong style="margin-left:6px;">${e.title}</strong>
+                      </div>
+                      <span class="mono">${e.defaultAppearance.toUpperCase()}</span>
+                    </div>
+                    <div class="entry-preview" style="border:1px solid var(--border-soft);">
+                      ${renderMiniPreview(e)}
+                    </div>
+                    <div>
+                      <div class="spec-heading">방향성 메모</div>
+                      <p style="margin:0;font-size:13px;">${e.notes}</p>
+                    </div>
+                    <div>
+                      <div class="spec-heading">핵심 토큰</div>
+                      <div class="token-list">
+                        ${e.tokens
+                          .slice(0, 4)
+                          .map((t) => `<div class="mono" style="display:flex;justify-content:space-between;border-bottom:1px dashed var(--border-faint);padding:3px 0;"><span>${t.name}</span><span>${t.value}</span></div>`)
+                          .join('')}
+                      </div>
+                    </div>
+                    <div style="display:flex;gap:8px;margin-top:auto;">
+                      <button type="button" style="flex:1;" data-open-stage="${e.slug}">라이브 스테이지 열기 ↗</button>
+                      <button type="button" class="btn-active" data-copy-text="${e.prompt.replaceAll('"', '&quot;')}" data-copy-label="${e.title} 프롬프트">이 방향 채택(복사)</button>
+                    </div>
+                  </div>
+                `
+                )
+                .join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      /* =====================================================================
+         MAIN RENDER + EVENT BINDING
+         ===================================================================== */
+      function render() {
+        document.documentElement.dataset.wfTheme = state.shellTheme;
+        const root = document.getElementById('proto-root');
+        root.className = state.showAnnotations ? '' : 'hide-annotations';
+
+        root.innerHTML = `
+          ${renderProtoStrip()}
+          <div class="viewport-host ${state.mobileSim ? 'mobile-sim' : ''}">
+            <div class="showcase-shell">
+              ${renderAlbum()}
+              ${renderLiveStage()}
+              ${renderCompare()}
+            </div>
+          </div>
+        `;
+
+        bindEvents();
+      }
+
+      function bindEvents() {
+        // Prototype control bar
+        document.querySelectorAll('[data-scenario]').forEach((btn) => {
+          btn.addEventListener('click', () => applyScenario(btn.dataset.scenario));
+        });
+        document.getElementById('toggle-annotations')?.addEventListener('click', () => {
+          state.showAnnotations = !state.showAnnotations;
+          render();
+        });
+
+        // Header & Filters
+        const searchEl = document.getElementById('search-input');
+        searchEl?.addEventListener('input', (e) => {
+          state.searchQuery = e.target.value;
+          const pos = searchEl.selectionStart ?? state.searchQuery.length;
+          render();
+          const next = document.getElementById('search-input');
+          next?.focus();
+          next?.setSelectionRange(pos, pos);
+        });
+
+        document.getElementById('toggle-shell-theme')?.addEventListener('click', () => {
+          state.shellTheme = state.shellTheme === 'dark' ? 'light' : 'dark';
+          render();
+        });
+
+        document.querySelectorAll('[data-scale]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.activeScale = btn.dataset.scale;
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-tag]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tag = btn.dataset.tag;
+            if (state.activeTags.has(tag)) state.activeTags.delete(tag);
+            else state.activeTags.add(tag);
+            render();
+          });
+        });
+
+        document.getElementById('toggle-only-pinned')?.addEventListener('click', () => {
+          state.onlyPinned = !state.onlyPinned;
+          render();
+        });
+
+        document.getElementById('sort-select')?.addEventListener('change', (e) => {
+          state.sortBy = e.target.value;
+          render();
+        });
+
+        document.querySelectorAll('[data-cols]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.gridCols = Number(btn.dataset.cols);
+            render();
+          });
+        });
+
+        const resetAll = () => {
+          state.activeScale = 'all';
+          state.activeTags.clear();
+          state.searchQuery = '';
+          state.onlyPinned = false;
+          render();
+        };
+        document.getElementById('reset-filters')?.addEventListener('click', resetAll);
+        document.getElementById('empty-reset-btn')?.addEventListener('click', resetAll);
+
+        // Pin buttons (stop propagation so tile click does not fire)
+        document.querySelectorAll('[data-pin-slug]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            togglePin(btn.dataset.pinSlug);
+          });
+        });
+
+        // Open Live Stage
+        document.querySelectorAll('[data-open-stage]').forEach((el) => {
+          el.addEventListener('click', () => openStage(el.dataset.openStage));
+          el.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              openStage(el.dataset.openStage);
+            }
+          });
+        });
+
+        // Shortlist tray
+        document.getElementById('open-compare')?.addEventListener('click', () => {
+          state.compareOpen = true;
+          render();
+        });
+        document.getElementById('clear-pins')?.addEventListener('click', () => {
+          state.pinnedSlugs = [];
+          state.onlyPinned = false;
+          render();
+        });
+        document.getElementById('close-compare')?.addEventListener('click', () => {
+          state.compareOpen = false;
+          render();
+        });
+
+        // Live Stage controls
+        document.getElementById('close-stage')?.addEventListener('click', () => {
+          state.selectedSlug = null;
+          render();
+        });
+
+        document.querySelectorAll('[data-jump-slug]').forEach((btn) => {
+          btn.addEventListener('click', () => openStage(btn.dataset.jumpSlug));
+        });
+
+        document.querySelectorAll('[data-viewport]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.viewport = btn.dataset.viewport;
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-stage-theme]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.stageAppearance = btn.dataset.stageTheme;
+            showToast(`라이브 스테이지 테마 → ${state.stageAppearance.toUpperCase()} (postMessage 시뮬레이션)`);
+            render();
+          });
+        });
+
+        const toggleSpec = () => {
+          state.specOpen = !state.specOpen;
+          render();
+        };
+        document.getElementById('toggle-spec')?.addEventListener('click', toggleSpec);
+        document.getElementById('close-spec-btn')?.addEventListener('click', toggleSpec);
+        document.getElementById('mobile-toggle-spec')?.addEventListener('click', toggleSpec);
+
+        const entry = ENTRIES.find((e) => e.slug === state.selectedSlug);
+        const copyPrompt = () => {
+          if (!entry) return;
+          navigator.clipboard?.writeText(entry.prompt).catch(() => {});
+          showToast(`착수 프롬프트 복사됨 (${entry.title})`);
+        };
+        document.getElementById('quick-copy-prompt')?.addEventListener('click', copyPrompt);
+        document.getElementById('drawer-copy-prompt')?.addEventListener('click', copyPrompt);
+        document.getElementById('mobile-copy-prompt')?.addEventListener('click', copyPrompt);
+
+        document.getElementById('copy-css-vars')?.addEventListener('click', () => {
+          if (!entry) return;
+          const css = `:root {\n${entry.tokens.map((t) => `  ${t.name}: ${t.value};`).join('\n')}\n}`;
+          navigator.clipboard?.writeText(css).catch(() => {});
+          showToast('CSS 변수 전체 복사됨');
+        });
+
+        document.querySelectorAll('[data-copy-text]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            navigator.clipboard?.writeText(btn.dataset.copyText).catch(() => {});
+            showToast(`${btn.dataset.copyLabel} 복사됨`);
+          });
+        });
+
+        document.getElementById('open-new-tab')?.addEventListener('click', () => {
+          showToast('실제 구현에서는 엔트리 URL을 새 탭으로 엽니다');
+        });
+        document.getElementById('fallback-open-tab')?.addEventListener('click', () => {
+          showToast('외부 URL 새 탭 열기 폴백 실행');
+        });
+        document.getElementById('toggle-ext-blocked')?.addEventListener('click', () => {
+          state.simulateExternalBlocked = !state.simulateExternalBlocked;
+          render();
+        });
+
+        // Interactive mockups inside Live Stage
+        document.querySelectorAll('[data-mock-theme-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.mockThemeTab = Number(btn.dataset.mockThemeTab);
+            render();
+          });
+        });
+        document.querySelectorAll('[data-mock-hero-step]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.mockHeroStep = Number(btn.dataset.mockHeroStep);
+            render();
+          });
+        });
+        document.querySelectorAll('[data-select-task]').forEach((row) => {
+          row.addEventListener('click', () => {
+            state.mockSelectedTaskId = Number(row.dataset.selectTask);
+            render();
+          });
+        });
+        document.querySelectorAll('[data-cycle-task]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = Number(btn.dataset.cycleTask);
+            const t = state.mockTasks.find((x) => x.id === id);
+            if (!t) return;
+            const order = ['대기', '진행', '완료'];
+            t.status = order[(order.indexOf(t.status) + 1) % order.length];
+            state.mockSelectedTaskId = id;
+            render();
+          });
+        });
+      }
+
+      // Global keyboard shortcuts
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (state.compareOpen) {
+            state.compareOpen = false;
+            render();
+          } else if (state.selectedSlug) {
+            state.selectedSlug = null;
+            render();
+          }
+        } else if (
+          e.key === '/' &&
+          !state.selectedSlug &&
+          !state.compareOpen &&
+          document.activeElement?.tagName !== 'INPUT'
+        ) {
+          e.preventDefault();
+          document.getElementById('search-input')?.focus();
+        } else if (state.selectedSlug && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+          const list = getFilteredEntries();
+          const navList = list.some((x) => x.slug === state.selectedSlug) ? list : ENTRIES;
+          const idx = navList.findIndex((x) => x.slug === state.selectedSlug);
+          if (idx >= 0) {
+            const delta = e.key === 'ArrowRight' ? 1 : -1;
+            openStage(navList[(idx + delta + navList.length) % navList.length].slug);
+          }
+        }
+      });
+
+      render();
+    </script>
+  </body>
+</html>
