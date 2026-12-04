@@ -37,7 +37,9 @@ function scanEntries(rootDir: string) {
     try {
       const raw = fs.readFileSync(metaPath, 'utf-8');
       const meta = JSON.parse(raw) as Record<string, unknown>;
-      const hasLocalIndex = fs.existsSync(path.join(entriesDir, slug, 'index.html'));
+      const indexPath = path.join(entriesDir, slug, 'index.html');
+      const hasLocalIndex = fs.existsSync(indexPath);
+      const localHtml = hasLocalIndex ? fs.readFileSync(indexPath, 'utf-8') : '';
       const externalUrl = typeof meta.externalUrl === 'string' ? meta.externalUrl.trim() : '';
       const cover = typeof meta.cover === 'string' && meta.cover.trim()
         ? (meta.cover.startsWith('http') || meta.cover.startsWith('/')
@@ -58,6 +60,12 @@ function scanEntries(rootDir: string) {
         cover,
         defaultAppearance: meta.defaultAppearance === 'dark' ? 'dark' : 'light',
         supportsThemeSync: meta.supportsThemeSync !== false && !externalUrl,
+        supportsMotionControl:
+          !externalUrl &&
+          !cover &&
+          (typeof meta.supportsMotionControl === 'boolean'
+            ? meta.supportsMotionControl
+            : localHtml.includes('vpa:set-motion')),
         viewportWidth: typeof meta.viewportWidth === 'number' ? meta.viewportWidth : 1280,
         viewportHeight: typeof meta.viewportHeight === 'number' ? meta.viewportHeight : 800,
         tokens: Array.isArray(meta.tokens) ? meta.tokens : [],

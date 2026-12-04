@@ -1,5 +1,5 @@
 import { entries } from 'virtual:entries-manifest';
-import type { EntryScale, GridDensity, ShowcaseEntry, SortOption, ViewportPreset } from './types';
+import type { EntryScale, EntryToken, GridDensity, ShowcaseEntry, SortOption, ViewportPreset } from './types';
 
 const SCALE_LABELS: Record<'all' | EntryScale, string> = {
   all: '전체',
@@ -99,7 +99,7 @@ function syncAllCardMotionUI() {
     if (!slug) return;
     const playing = isCardMotionPlaying(slug);
     btn.setAttribute('aria-pressed', String(playing));
-    btn.title = playing ? '모션 일시정지' : '이 카드만 재생';
+    btn.title = playing ? '모션 일시정지' : '이 엔트리만 재생';
     const icon = btn.querySelector('.motion-icon');
     const label = btn.querySelector('.motion-label');
     if (icon) icon.textContent = playing ? '⏸' : '▶';
@@ -185,6 +185,23 @@ async function copyText(text: string, label: string) {
   }
 }
 
+function renderTokenList(tokens: EntryToken[], limit?: number): string {
+  const list = typeof limit === 'number' ? tokens.slice(0, limit) : tokens;
+  return list
+    .map(
+      (tok) => `
+      <button type="button" class="token-item" data-copy-token="${escapeHtml(tok.value)}" data-copy-label="${escapeHtml(tok.name)}">
+        <span class="token-left">
+          ${tok.kind === 'color' ? `<span class="token-swatch" style="background:${escapeHtml(tok.value)}"></span>` : ''}
+          <span class="token-name">${escapeHtml(tok.name)}</span>
+        </span>
+        <span class="token-val">${escapeHtml(tok.value)}</span>
+      </button>
+    `
+    )
+    .join('');
+}
+
 function escapeHtml(value: string): string {
   return value
     .replaceAll('&', '&amp;')
@@ -263,7 +280,12 @@ function attachPreviewScaling() {
           syncIframeMotion(iframe, isCardMotionPlaying(slug));
         } else {
           visiblePreviewSlugs.delete(slug);
-          syncIframeMotion(iframe, false);
+          if (state.playingCardSlug === slug) {
+            state.playingCardSlug = null;
+            syncAllCardMotionUI();
+          } else {
+            syncIframeMotion(iframe, false);
+          }
         }
       }
     },
@@ -301,11 +323,11 @@ function attachPreviewScaling() {
   });
 }
 
-function renderEntryPreviewMarkup(entry: ShowcaseEntry): string {
+function renderEntryPreviewMarkup(entry: ShowcaseEntry, allowMotion = true): string {
   if (entry.cover) {
     return `<img class="entry-preview-cover" src="${escapeHtml(entry.cover)}" alt="${escapeHtml(entry.title)}" loading="lazy" />`;
   }
-  const playing = isCardMotionPlaying(entry.slug);
+  const playing = allowMotion && entry.supportsMotionControl && isCardMotionPlaying(entry.slug);
   return `<iframe
     class="entry-preview-iframe"
     src="${escapeHtml(buildIframeUrl(entry, entry.defaultAppearance, 'thumb', playing))}"
@@ -365,7 +387,11 @@ function renderAlbum(): string {
     mainContentHtml = `
       <div class="empty-state">
         <h2 class="empty-title">등록된 엔트리가 아직 없습니다</h2>
-        <p class="empty-desc"><code>entries/&lt;slug&gt;/index.html</code>과 <code>meta.json</code>을 추가하면 쇼케이스에 자동으로 표시됩니다.</p>
+        <div class="empty-desc">
+          <div>1. <code>entries/&lt;slug&gt;/</code> 폴더를 새로 만듭니다.</div>
+          <div>2. <code>index.html</code>(시안 화면)과 <code>meta.json</code>(메타데이터)을 작성합니다.</div>
+          <div>3. 저장하면 쇼케이스 앨범에 엔트리가 자동으로 등록됩니다.</div>
+        </div>
       </div>
     `;
   } else if (filtered.length === 0) {
@@ -389,7 +415,9 @@ function renderAlbum(): string {
       .map((entry) => {
         const isPinned = state.pinnedSlugs.includes(entry.slug);
         const cardPlaying = isCardMotionPlaying(entry.slug);
-        const canControlMotion = !entry.cover && entry.sourceType !== 'external';
+        const canControlMotion = entry.supportsMotionControl;
+        const visibleTags = entry.tags.slice(0, 4);
+        const extraTagCount = Math.max(0, entry.tags.length - visibleTags.length);
         return `
           <article
             class="entry-card"
@@ -434,7 +462,8 @@ function renderAlbum(): string {
               <h2 class="entry-title">${escapeHtml(entry.title)}</h2>
               <p class="entry-subtitle">${escapeHtml(entry.subtitle)}</p>
               <div class="entry-tags">
-                ${entry.tags.map((t) => `<span class="entry-tag">#${escapeHtml(t)}</span>`).join('')}
+                ${visibleTags.map((t) => `<span class="entry-tag">#${escapeHtml(t)}</span>`).join('')}
+                ${extraTagCount > 0 ? `<span class="entry-tag">+${extraTagCount}</span>` : ''}
               </div>
             </div>
           </article>
@@ -570,20 +599,7 @@ function renderCompareOverlay(): string {
       <div class="compare-grid">
         ${pair
           .map((entry) => {
-            const tokensHtml = entry.tokens
-              .slice(0, 6)
-              .map(
-                (tok) => `
-                <button type="button" class="token-item" data-copy-token="${escapeHtml(tok.value)}" data-copy-label="${escapeHtml(tok.name)}">
-                  <span class="token-left">
-                    ${tok.kind === 'color' ? `<span class="token-swatch" style="background:${escapeHtml(tok.value)}"></span>` : ''}
-                    <span class="token-name">${escapeHtml(tok.name)}</span>
-                  </span>
-                  <span class="token-val">${escapeHtml(tok.value)}</span>
-                </button>
-              `
-              )
-              .join('');
+            const tokensHtml = renderTokenList(entry.tokens, 6);
 
             return `
               <section class="compare-card">
@@ -596,7 +612,7 @@ function renderCompareOverlay(): string {
                 </div>
 
                 <div class="entry-preview-wrap compare-preview-wrap" data-vw="${entry.viewportWidth}" data-vh="${entry.viewportHeight}">
-                  ${renderEntryPreviewMarkup(entry)}
+                  ${renderEntryPreviewMarkup(entry, false)}
                 </div>
 
                 <div>
@@ -638,19 +654,7 @@ function renderLiveStage(entry: ShowcaseEntry): string {
   const nextEntry = navList[(currentIdx + 1) % navList.length];
   const isPinned = state.pinnedSlugs.includes(entry.slug);
 
-  const tokensHtml = entry.tokens
-    .map(
-      (tok) => `
-      <button type="button" class="token-item" data-copy-token="${escapeHtml(tok.value)}" data-copy-label="${escapeHtml(tok.name)}">
-        <span class="token-left">
-          ${tok.kind === 'color' ? `<span class="token-swatch" style="background:${escapeHtml(tok.value)}"></span>` : ''}
-          <span class="token-name">${escapeHtml(tok.name)}</span>
-        </span>
-        <span class="token-val">${escapeHtml(tok.value)}</span>
-      </button>
-    `
-    )
-    .join('');
+  const tokensHtml = renderTokenList(entry.tokens);
 
   const liveUrl = buildIframeUrl(entry, state.stageAppearance, 'stage', state.stageMotion);
 
@@ -699,7 +703,7 @@ function renderLiveStage(entry: ShowcaseEntry): string {
           </div>
 
           ${
-            entry.sourceType !== 'external'
+            entry.supportsMotionControl
               ? `<button
                   type="button"
                   class="icon-btn stage-motion-btn"
@@ -714,9 +718,11 @@ function renderLiveStage(entry: ShowcaseEntry): string {
           }
 
           ${
-            !entry.supportsThemeSync
+            entry.sourceType === 'external'
               ? `<span class="external-lock-badge" title="외부 URL 엔트리는 postMessage 테마 동기화를 지원하지 않습니다">외부 URL · 테마 동기화 미지원</span>`
-              : ''
+              : !entry.supportsThemeSync
+                ? `<span class="external-lock-badge" title="이 엔트리는 테마 동기화를 지원하지 않습니다">테마 동기화 미지원</span>`
+                : ''
           }
         </div>
 
@@ -798,6 +804,7 @@ function renderLiveStage(entry: ShowcaseEntry): string {
 
           <div class="spec-meta-foot">
             <div>소스: ${entry.sourceType === 'external' ? escapeHtml(entry.previewUrl) : `entries/${escapeHtml(entry.slug)}`}</div>
+            <div>기준 뷰포트: ${entry.viewportWidth} × ${entry.viewportHeight}</div>
             ${entry.updatedAt ? `<div>업데이트: ${escapeHtml(entry.updatedAt)}</div>` : ''}
           </div>
         </aside>
@@ -925,6 +932,7 @@ function bindEvents(selected: ShowcaseEntry | null) {
 
   document.getElementById('open-compare')?.addEventListener('click', () => {
     if (state.pinnedSlugs.length < 2) return;
+    state.playingCardSlug = null;
     state.compareOpen = true;
     render();
   });
@@ -1060,8 +1068,12 @@ window.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('hashchange', () => {
-  state.selectedSlug = readHashSlug();
-  render();
+  const nextSlug = readHashSlug();
+  if (nextSlug && entries.some((e) => e.slug === nextSlug)) {
+    openLiveStage(nextSlug);
+  } else {
+    closeLiveStage();
+  }
 });
 
 render();

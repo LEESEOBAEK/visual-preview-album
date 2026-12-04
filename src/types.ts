@@ -17,6 +17,7 @@ export interface ShowcaseEntry {
   cover?: string;
   defaultAppearance: 'light' | 'dark';
   supportsThemeSync: boolean;
+  supportsMotionControl: boolean;
   viewportWidth: number;
   viewportHeight: number;
   tokens: EntryToken[];
