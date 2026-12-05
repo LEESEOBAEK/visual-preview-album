@@ -3,7 +3,19 @@
   "subtitle": "톱니 링·동심원 눈금·도트 매트릭스·락온 링 4종이 수치·속도·임계치에 실시간 연동되는 인터랙티브 원형 게이지 섹션",
   "scale": "section",
   "series": "HUD",
-  "tags": ["hud", "circular", "telemetry", "svg", "interactive", "dark"],
+  "category": "software",
+  "subcategory": "fintech",
+  "featured": false,
+  "order": 10,
+  "cover": "cover.png",
+  "tags": [
+    "hud",
+    "circular",
+    "telemetry",
+    "svg",
+    "interactive",
+    "dark"
+  ],
   "defaultAppearance": "dark",
   "supportsThemeSync": true,
   "viewportWidth": 1280,
@@ -11,13 +23,41 @@
   "updatedAt": "2026-12-04",
   "notes": "고정밀 계기판과 현대적 프로 툴 톤으로 재창작한 원형 텔레메트리 게이지 4종 팩입니다. 상단 슬라이더·속도·임계치 프리셋을 조작하면 4개 SVG 계기가 동시에 반응하며, 75%/90% 임계치 도달 시 주의(Amber)·경고(Coral) 상태로 자동 전환됩니다. Light 전환 시 테크니컬 블루프린트 드래프팅 톤으로 반전됩니다.",
   "tokens": [
-    { "name": "--hud-bg", "value": "#070B11", "kind": "color" },
-    { "name": "--hud-surface", "value": "#0D141F", "kind": "color" },
-    { "name": "--hud-accent", "value": "#38BDF8", "kind": "color" },
-    { "name": "--hud-warn", "value": "#F59E0B", "kind": "color" },
-    { "name": "--hud-danger", "value": "#FB7185", "kind": "color" },
-    { "name": "--hud-mono", "value": "ui-monospace, Consolas, monospace", "kind": "font" },
-    { "name": "--hud-stroke", "value": "1.25px", "kind": "metric" }
+    {
+      "name": "--hud-bg",
+      "value": "#070B11",
+      "kind": "color"
+    },
+    {
+      "name": "--hud-surface",
+      "value": "#0D141F",
+      "kind": "color"
+    },
+    {
+      "name": "--hud-accent",
+      "value": "#38BDF8",
+      "kind": "color"
+    },
+    {
+      "name": "--hud-warn",
+      "value": "#F59E0B",
+      "kind": "color"
+    },
+    {
+      "name": "--hud-danger",
+      "value": "#FB7185",
+      "kind": "color"
+    },
+    {
+      "name": "--hud-mono",
+      "value": "ui-monospace, Consolas, monospace",
+      "kind": "font"
+    },
+    {
+      "name": "--hud-stroke",
+      "value": "1.25px",
+      "kind": "metric"
+    }
   ],
   "prompt": "옵시디언 다크(#070B11) 배경과 시안(#38BDF8)·앰버(#F59E0B)·코랄(#FB7185) 시그널 팔레트 기반의 HUD 원형 텔레메트리 게이지 4종 섹션을 구현해줘. 톱니 링·60눈금 동심원 다이얼·폴라 도트 매트릭스·듀얼 락온 링을 순수 SVG로 구성하고, 상단 부하 슬라이더(0-100%), 회전 속도 배속, 임계치 프리셋 조작에 따라 4개 게이지가 실시간 연동되도록 만들어줘. Light 모드 전환 시 테크니컬 드래프팅 블루프린트 톤으로 반전하고 prefers-reduced-motion을 준수해줘."
 }

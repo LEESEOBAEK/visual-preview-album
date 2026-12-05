@@ -3,7 +3,19 @@
   "subtitle": "중앙 동심원 코어 · 좌측 서브시스템 레일 · 우측 파형 인스펙터 · 하단 라이브 로그가 연동되는 현대적 시스템 관제 콘솔",
   "scale": "product",
   "series": "HUD",
-  "tags": ["hud", "product", "console", "telemetry", "monitoring", "dark"],
+  "category": "software",
+  "subcategory": "saas",
+  "featured": false,
+  "order": 8,
+  "cover": "cover.png",
+  "tags": [
+    "hud",
+    "product",
+    "console",
+    "telemetry",
+    "monitoring",
+    "dark"
+  ],
   "defaultAppearance": "dark",
   "supportsThemeSync": true,
   "viewportWidth": 1280,
@@ -11,13 +23,41 @@
   "updatedAt": "2026-12-04",
   "notes": "Head Up Display 구조를 현대적 AI·클러스터 관제 툴 톤으로 재창작한 Product 스케일 엔트리입니다. 좌측 서브시스템 선택, 상단 운용 모드(BALANCED/TURBO/SAFE) 전환, Fault 주입, 중앙 코어 클릭 진단 펄스, 우측 즉시 복구 액션이 중앙 SVG 코어와 하단 라이브 로그에 실시간 연동됩니다.",
   "tokens": [
-    { "name": "--ops-bg", "value": "#070B11", "kind": "color" },
-    { "name": "--ops-panel", "value": "#0D141F", "kind": "color" },
-    { "name": "--ops-cyan", "value": "#38BDF8", "kind": "color" },
-    { "name": "--ops-teal", "value": "#2DD4BF", "kind": "color" },
-    { "name": "--ops-amber", "value": "#F59E0B", "kind": "color" },
-    { "name": "--ops-coral", "value": "#FB7185", "kind": "color" },
-    { "name": "--ops-rail", "value": "260px", "kind": "metric" }
+    {
+      "name": "--ops-bg",
+      "value": "#070B11",
+      "kind": "color"
+    },
+    {
+      "name": "--ops-panel",
+      "value": "#0D141F",
+      "kind": "color"
+    },
+    {
+      "name": "--ops-cyan",
+      "value": "#38BDF8",
+      "kind": "color"
+    },
+    {
+      "name": "--ops-teal",
+      "value": "#2DD4BF",
+      "kind": "color"
+    },
+    {
+      "name": "--ops-amber",
+      "value": "#F59E0B",
+      "kind": "color"
+    },
+    {
+      "name": "--ops-coral",
+      "value": "#FB7185",
+      "kind": "color"
+    },
+    {
+      "name": "--ops-rail",
+      "value": "260px",
+      "kind": "metric"
+    }
   ],
   "prompt": "중앙 동심원 HUD 코어를 중심으로 좌측 260px 서브시스템 목록, 우측 280px 파형 인스펙터, 하단 라이브 이벤트 로그로 구성된 3단 시스템 관제 콘솔(Telemetry Core Console)을 구현해줘. 좌측 서브시스템 클릭 시 중앙 코어 수치와 우측 스파크라인이 즉시 전환되고, 상단 운용 모드(BALANCED/TURBO/SAFE)와 Fault 주입·해제 및 중앙 코어 진단 펄스 클릭이 하단 로그에 실시간 기록되도록 만들어줘."
 }

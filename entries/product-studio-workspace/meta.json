@@ -3,19 +3,53 @@
   "subtitle": "사이드바 내비게이션·작업 상태 토글·우측 인스펙터가 실제로 동작하는 제품 단위 웹앱 시안",
   "scale": "product",
   "series": "Looma Studio",
-  "tags": ["product", "workspace", "saas", "dashboard"],
+  "category": "services",
+  "subcategory": "consulting",
+  "featured": true,
+  "order": 5,
+  "cover": "cover.png",
+  "tags": [
+    "product",
+    "workspace",
+    "saas",
+    "dashboard"
+  ],
   "defaultAppearance": "light",
   "supportsThemeSync": true,
   "viewportWidth": 1280,
   "viewportHeight": 800,
   "notes": "세부 테마나 단일 섹션을 넘어, 실제 제품 1개의 화면 골격(사이드바 + 메인 리스트/보드 + 상세 인스펙터)과 상호작용 흐름을 미리 검증하기 위한 Product 스케일 엔트리입니다.",
   "tokens": [
-    { "name": "--app-bg", "value": "#F7F7F5", "kind": "color" },
-    { "name": "--app-sidebar", "value": "#EFEFEB", "kind": "color" },
-    { "name": "--app-surface", "value": "#FFFFFF", "kind": "color" },
-    { "name": "--app-accent", "value": "#4F46E5", "kind": "color" },
-    { "name": "--app-done", "value": "#10B981", "kind": "color" },
-    { "name": "--sidebar-width", "value": "220px", "kind": "metric" }
+    {
+      "name": "--app-bg",
+      "value": "#F7F7F5",
+      "kind": "color"
+    },
+    {
+      "name": "--app-sidebar",
+      "value": "#EFEFEB",
+      "kind": "color"
+    },
+    {
+      "name": "--app-surface",
+      "value": "#FFFFFF",
+      "kind": "color"
+    },
+    {
+      "name": "--app-accent",
+      "value": "#4F46E5",
+      "kind": "color"
+    },
+    {
+      "name": "--app-done",
+      "value": "#10B981",
+      "kind": "color"
+    },
+    {
+      "name": "--sidebar-width",
+      "value": "220px",
+      "kind": "metric"
+    }
   ],
   "prompt": "Looma Studio 스타일의 3단 워크스페이스 제품 UI를 구현해줘. 좌측 220px 뉴트럴 사이드바(#EFEFEB), 중앙 화이트 리스트/보드 영역, 우측 선택 항목 인스펙터 구조로 잡고, 상태 뱃지 클릭 시 대기→진행→완료가 즉시 순환되며 상단 진행률이 실시간 갱신되도록 만들어줘."
 }

@@ -55,7 +55,12 @@ function scanEntries(rootDir: string) {
           ? meta.scale
           : 'theme',
         series: typeof meta.series === 'string' ? meta.series.trim() : '',
+        category: typeof meta.category === 'string' ? meta.category.trim() : undefined,
+        subcategory: typeof meta.subcategory === 'string' ? meta.subcategory.trim() : undefined,
+        featured: meta.featured === true,
+        order: typeof meta.order === 'number' ? meta.order : undefined,
         tags: Array.isArray(meta.tags) ? meta.tags.map(String) : [],
+        sample: meta.sample === true,
         sourceType: externalUrl ? 'external' : 'local',
         previewUrl: externalUrl || (hasLocalIndex ? `./entries/${slug}/index.html` : ''),
         cover,
@@ -63,7 +68,6 @@ function scanEntries(rootDir: string) {
         supportsThemeSync: meta.supportsThemeSync !== false && !externalUrl,
         supportsMotionControl:
           !externalUrl &&
-          !cover &&
           (typeof meta.supportsMotionControl === 'boolean'
             ? meta.supportsMotionControl
             : localHtml.includes('vpa:set-motion')),

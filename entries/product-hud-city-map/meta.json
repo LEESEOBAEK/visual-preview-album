@@ -3,7 +3,19 @@
   "subtitle": "도시 섹터 벡터 그리드 · 실시간 이동 유닛 · 레이어 토글(TRANSIT/HEAT/ZONES)과 우측 섹터 인스펙터가 연동되는 공간 관제 제품 시안",
   "scale": "product",
   "series": "HUD",
-  "tags": ["hud", "product", "map", "city", "spatial", "dark"],
+  "category": "software",
+  "subcategory": "apps",
+  "featured": true,
+  "order": 2,
+  "cover": "cover.png",
+  "tags": [
+    "hud",
+    "product",
+    "map",
+    "city",
+    "spatial",
+    "dark"
+  ],
   "defaultAppearance": "dark",
   "supportsThemeSync": true,
   "viewportWidth": 1280,
@@ -11,13 +23,41 @@
   "updatedAt": "2026-12-04",
   "notes": "City Map HUD 구조를 스마트 시티·모빌리티 공간 관제 콘솔로 재창작한 Product 스케일 엔트리입니다. 6개 도시 섹터 노드를 클릭해 상세 텔레메트리를 확인하고, 상단 레이어(TRANSIT/HEAT/ZONES) 토글과 DISPATCH 액션을 즉시 체험할 수 있습니다.",
   "tokens": [
-    { "name": "--map-bg", "value": "#070B11", "kind": "color" },
-    { "name": "--map-panel", "value": "#0D141F", "kind": "color" },
-    { "name": "--map-cyan", "value": "#38BDF8", "kind": "color" },
-    { "name": "--map-teal", "value": "#2DD4BF", "kind": "color" },
-    { "name": "--map-amber", "value": "#F59E0B", "kind": "color" },
-    { "name": "--map-coral", "value": "#FB7185", "kind": "color" },
-    { "name": "--map-inspector", "value": "310px", "kind": "metric" }
+    {
+      "name": "--map-bg",
+      "value": "#070B11",
+      "kind": "color"
+    },
+    {
+      "name": "--map-panel",
+      "value": "#0D141F",
+      "kind": "color"
+    },
+    {
+      "name": "--map-cyan",
+      "value": "#38BDF8",
+      "kind": "color"
+    },
+    {
+      "name": "--map-teal",
+      "value": "#2DD4BF",
+      "kind": "color"
+    },
+    {
+      "name": "--map-amber",
+      "value": "#F59E0B",
+      "kind": "color"
+    },
+    {
+      "name": "--map-coral",
+      "value": "#FB7185",
+      "kind": "color"
+    },
+    {
+      "name": "--map-inspector",
+      "value": "310px",
+      "kind": "metric"
+    }
   ],
   "prompt": "다크 옵시디언(#070B11)과 라이트 블루프린트 테마를 지원하는 City Map Tactical Console 제품 화면을 구현해줘. 좌측 메인 SVG 도시 벡터 지도(도로망, 강/수변, 6개 클릭 가능한 섹터 노드, 이동하는 트랜짓 유닛, TRANSIT/HEAT/ZONES 레이어 토글)와 우측 310px 섹터 인스펙터(혼잡도, 활성 유닛, DISPATCH 버튼, 섹터 로스터)가 실시간 연동되도록 만들어줘."
 }

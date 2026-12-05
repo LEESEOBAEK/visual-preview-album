@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" data-theme="dark">
+<html lang="ko" data-theme="dark" data-paused="true">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -344,7 +344,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .ret-box { animation: none !important; }
+      :root:not([data-paused='false']) .ret-box { animation: none !important; }
     }
   </style>
 </head>
@@ -542,12 +542,11 @@
 
     function setMotionPlaying(playing) {
       motionPlaying = Boolean(playing);
-      if (motionPlaying) delete document.documentElement.dataset.paused;
-      else document.documentElement.dataset.paused = 'true';
+      document.documentElement.dataset.paused = String(!motionPlaying);
 
       clearInterval(liveTimer);
       liveTimer = 0;
-      if (motionPlaying && !reducedMotion) {
+      if (motionPlaying) {
         liveTimer = setInterval(() => {
           driftPhase += 0.28;
           heading = (heading + 1.5) % 360;

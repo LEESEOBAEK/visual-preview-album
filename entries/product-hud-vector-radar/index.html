@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" data-theme="dark">
+<html lang="ko" data-theme="dark" data-paused="true">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -325,7 +325,7 @@
     .track-dot.priority { background: var(--warn); }
 
     @media (prefers-reduced-motion: reduce) {
-      .sweep-arm { animation: none !important; }
+      :root:not([data-paused='false']) .sweep-arm { animation: none !important; }
     }
   </style>
 </head>
@@ -645,14 +645,13 @@
 
     function setMotionPlaying(playing) {
       paused = !playing;
-      if (paused) document.documentElement.dataset.paused = 'true';
-      else delete document.documentElement.dataset.paused;
+      document.documentElement.dataset.paused = String(paused);
       const toggleBtn = document.getElementById('sweep-toggle');
       if (toggleBtn) toggleBtn.textContent = paused ? 'RESUME SWEEP' : 'PAUSE SWEEP';
 
       clearInterval(driftTimer);
       driftTimer = 0;
-      if (!paused && !reducedMotion) {
+      if (!paused) {
         driftTimer = setInterval(() => {
           TRACKS.forEach((t, idx) => {
             t.azm = (t.azm + (idx % 2 === 0 ? 0.55 : -0.45) + 360) % 360;

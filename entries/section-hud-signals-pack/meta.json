@@ -3,7 +3,19 @@
   "subtitle": "Idle → Scanning → Processing → Warning → Locked 5단계 상태 머신에 연동되는 HUD 로더·경고 시그널 섹션",
   "scale": "section",
   "series": "HUD",
-  "tags": ["hud", "loaders", "warnings", "states", "motion", "dark"],
+  "category": "software",
+  "subcategory": "ai",
+  "featured": false,
+  "order": 12,
+  "cover": "cover.png",
+  "tags": [
+    "hud",
+    "loaders",
+    "warnings",
+    "states",
+    "motion",
+    "dark"
+  ],
   "defaultAppearance": "dark",
   "supportsThemeSync": true,
   "viewportWidth": 1280,
@@ -11,13 +23,41 @@
   "updatedAt": "2026-12-04",
   "notes": "로딩 상태와 경고 시그널을 개별 장식이 아닌 하나의 상태 머신(Idle → Scanning → Processing → Warning → Locked)으로 묶어 검증하는 섹션 엔트리입니다. 상단 상태 전환 버튼이나 자동 순환(Auto Cycle)을 눌러 로더 3종과 경고 모듈 3종의 시각적 피드백·색상·모션 변화를 동시에 확인할 수 있습니다.",
   "tokens": [
-    { "name": "--sig-bg", "value": "#070B11", "kind": "color" },
-    { "name": "--sig-surface", "value": "#0D141F", "kind": "color" },
-    { "name": "--sig-scan", "value": "#38BDF8", "kind": "color" },
-    { "name": "--sig-process", "value": "#2DD4BF", "kind": "color" },
-    { "name": "--sig-warn", "value": "#F59E0B", "kind": "color" },
-    { "name": "--sig-locked", "value": "#34D399", "kind": "color" },
-    { "name": "--sig-danger", "value": "#FB7185", "kind": "color" }
+    {
+      "name": "--sig-bg",
+      "value": "#070B11",
+      "kind": "color"
+    },
+    {
+      "name": "--sig-surface",
+      "value": "#0D141F",
+      "kind": "color"
+    },
+    {
+      "name": "--sig-scan",
+      "value": "#38BDF8",
+      "kind": "color"
+    },
+    {
+      "name": "--sig-process",
+      "value": "#2DD4BF",
+      "kind": "color"
+    },
+    {
+      "name": "--sig-warn",
+      "value": "#F59E0B",
+      "kind": "color"
+    },
+    {
+      "name": "--sig-locked",
+      "value": "#34D399",
+      "kind": "color"
+    },
+    {
+      "name": "--sig-danger",
+      "value": "#FB7185",
+      "kind": "color"
+    }
   ],
   "prompt": "Idle → Scanning → Processing → Warning → Locked 5단계 상태 머신을 실시간 전환할 수 있는 HUD 로더 및 경고 시그널 섹션을 구현해줘. 상단에 상태 전환 세그먼트와 자동 순환 버튼을 두고, 상단 3열에 궤도 레티클 로더·세그먼트 패킷 바·위상 스캔 바, 하단 3열에 해저드 쉐브론 배너·육각 시그널 비콘·인터락 상태 로그를 배치해 상태 변경 시 모든 모듈의 컬러·모션·카피가 동기화되도록 만들어줘."
 }
