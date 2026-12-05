@@ -182,7 +182,7 @@ export function flyToShortlist(
 ) {
   if (prefersReducedMotion || !from || from.width === 0) return;
   const entry = entries.find((e) => e.slug === slug);
-  const slot = document.querySelector<HTMLElement>(`.shortlist [data-slot="${state.pinnedSlugs.indexOf(slug)}"]`);
+  const slot = document.querySelector<HTMLElement>(`.shortlist-dock [data-slot="${state.pinnedSlugs.indexOf(slug)}"]`);
   if (!entry || !slot) return;
   const to = slot.getBoundingClientRect();
   if (to.width === 0 || to.height === 0) return;

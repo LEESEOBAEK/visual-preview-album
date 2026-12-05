@@ -1,4 +1,4 @@
-import type { EntryScale, GroupBy, ShowcaseEntry } from '../types';
+import type { EntryScale, ShowcaseEntry } from '../types';
 import {
   MAX_PINS,
   ORDERED_SCALES,
@@ -7,17 +7,13 @@ import {
   groupEntries,
   type AppState,
   type EntryGroup,
-  type SeriesRun,
 } from '../state';
 import {
-  GROUP_BY_LABELS,
   SCALE_HINTS,
   SCALE_LABELS,
   escapeHtml,
   renderEntryPreviewMarkup,
-  renderSpine,
   seriesLabel,
-  spineGradient,
 } from '../dom';
 
 function getAllTags(entries: ShowcaseEntry[]): string[] {
@@ -28,43 +24,14 @@ function getAllTags(entries: ShowcaseEntry[]): string[] {
   return Array.from(set).sort();
 }
 
-/** Theme entries show the actual palette and display font, since tokens are what a theme decides. */
-function renderSpecimen(entry: ShowcaseEntry): string {
-  const colors = entry.tokens.filter((t) => t.kind === 'color').slice(0, 5);
-  const font = entry.tokens.find((t) => t.kind === 'font');
-  if (!colors.length && !font) return '';
-  return `
-    <div class="entry-specimen" aria-hidden="true">
-      ${
-        font
-          ? `<span class="specimen-type" style="font-family:${escapeHtml(font.value)}">Aa 가</span>`
-          : ''
-      }
-      <span class="specimen-swatches">
-        ${colors
-          .map(
-            (t) => `<span class="specimen-swatch">
-              <i style="background:${escapeHtml(t.value)}"></i>
-              <code>${escapeHtml(t.value.startsWith('#') ? t.value.toUpperCase() : t.name)}</code>
-            </span>`
-          )
-          .join('')}
-      </span>
-    </div>
-  `;
-}
-
-/** Card meta says only what the chapter and index card have not already said. */
-function cardMeta(entry: ShowcaseEntry, group: EntryGroup, run: SeriesRun): string {
-  if (group.kind === 'scale') return run.entries.length > 1 ? '' : seriesLabel(entry.series);
-  if (group.kind === 'series' && !group.mergedSingles) return SCALE_LABELS[entry.scale];
-  return `${SCALE_LABELS[entry.scale]} · ${seriesLabel(entry.series)}`;
-}
-
-function renderEntryCard(entry: ShowcaseEntry, meta: string, state: AppState): string {
+function renderEntryCard(entry: ShowcaseEntry, state: AppState): string {
   const isPinned = state.pinnedSlugs.includes(entry.slug);
   const playing = state.playingCardSlug === entry.slug;
-  const metaParts = [meta, entry.sourceType === 'external' ? '외부 URL' : ''].filter(Boolean);
+  const metaParts = [
+    entry.series || '',
+    entry.sourceType === 'external' ? '외부 URL' : '',
+  ].filter(Boolean);
+
   return `
     <article
       class="entry-card${playing ? ' is-live' : ''}"
@@ -76,12 +43,12 @@ function renderEntryCard(entry: ShowcaseEntry, meta: string, state: AppState): s
         ${renderEntryPreviewMarkup(entry, state.playingCardSlug)}
         ${entry.supportsMotionControl ? '<span class="loupe-label" aria-hidden="true">LIVE</span>' : ''}
       </div>
-      ${renderSpine(entry, 'entry-spine')}
-      ${entry.scale === 'theme' ? renderSpecimen(entry) : ''}
       <div class="entry-body">
-        <h3 class="entry-title">${escapeHtml(entry.title)}</h3>
-        <p class="entry-subtitle">${escapeHtml(entry.subtitle)}</p>
-        ${metaParts.length ? `<p class="entry-meta">${metaParts.map(escapeHtml).join(' · ')}</p>` : ''}
+        <div class="entry-head-line">
+          <h3 class="entry-title">${escapeHtml(entry.title)}</h3>
+          ${metaParts.length ? `<span class="entry-meta">${metaParts.map(escapeHtml).join(' · ')}</span>` : ''}
+        </div>
+        <p class="entry-subtitle" title="${escapeHtml(entry.subtitle)}">${escapeHtml(entry.subtitle)}</p>
       </div>
       <button
         type="button"
@@ -114,163 +81,55 @@ function renderEntryCard(entry: ShowcaseEntry, meta: string, state: AppState): s
   `;
 }
 
-function groupTitle(group: EntryGroup): string {
-  if (group.kind === 'scale' && group.scale) return SCALE_LABELS[group.scale];
-  if (group.mergedSingles) return '단일 엔트리 계열';
-  if (group.kind === 'series') return seriesLabel(group.series ?? '');
-  return '전체 엔트리';
-}
-
-function groupDescription(group: EntryGroup): string {
-  if (group.kind === 'scale' && group.scale) return SCALE_HINTS[group.scale];
-  if (group.mergedSingles) return group.runs.map((r) => r.series || '미지정').join(' · ');
-  if (group.kind === 'series') {
-    const entriesInGroup = group.runs.flatMap((r) => r.entries);
-    return ORDERED_SCALES
-      .map((scale) => [scale, entriesInGroup.filter((e) => e.scale === scale).length] as const)
-      .filter(([, n]) => n > 0)
-      .map(([scale, n]) => `${SCALE_LABELS[scale]} ${n}`)
-      .join(' · ');
-  }
-  return '이름순으로 나열합니다';
-}
-
-function groupOrdinal(idx: number): string {
-  return String(idx + 1).padStart(2, '0');
-}
-
-function groupAnchorId(idx: number): string {
-  return `album-group-${idx}`;
-}
-
-function renderGroupHeader(group: EntryGroup, idx: number): string {
-  return `
-    <header class="group-head">
-      <span class="group-ordinal" aria-hidden="true">${groupOrdinal(idx)}</span>
-      <div class="group-head-main">
-        <h2 class="group-title" id="${groupAnchorId(idx)}-title">
-          ${escapeHtml(groupTitle(group))}
-          <span class="group-count">${group.count}</span>
-        </h2>
-        <p class="group-desc">${escapeHtml(groupDescription(group))}</p>
-      </div>
-      ${
-        group.kind === 'scale' && group.scale
-          ? `<span class="group-zoom" aria-hidden="true">${ORDERED_SCALES
-              .map((scale) => `<i class="${scale === group.scale ? 'is-on' : ''}"></i>`)
-              .join('')}</span>`
-          : ''
-      }
-    </header>
-  `;
-}
-
-/** Divider card in front of a multi-entry 계열 inside a scale chapter. */
-function renderIndexCard(run: SeriesRun, scale: EntryScale): string {
-  return `
-    <div class="index-card" data-scale="${scale}" data-series="${escapeHtml(run.series)}">
-      <p class="index-card-kicker">계열</p>
-      <p class="index-card-title">${escapeHtml(run.series || '미지정')}<span>${run.entries.length}</span></p>
-      <span class="index-card-shelf" aria-hidden="true">${run.entries
-        .map((e) => `<i style="background:${escapeHtml(spineGradient(e))}"></i>`)
-        .join('')}</span>
-      <p class="index-card-desc">같은 비주얼 언어를 ${SCALE_LABELS[scale]} 스케일에서 ${run.entries.length}가지로 전개</p>
-    </div>
-  `;
-}
-
-function renderEntryGroup(group: EntryGroup, idx: number, state: AppState): string {
-  const items = group.runs
-    .map((run) => {
-      const divider = group.kind === 'scale' && group.scale && run.entries.length > 1 ? renderIndexCard(run, group.scale) : '';
-      return divider + run.entries.map((e) => renderEntryCard(e, cardMeta(e, group, run), state)).join('');
-    })
+function renderScaleGroup(group: EntryGroup, idx: number, state: AppState): string {
+  const scale = group.scale;
+  const title = scale ? SCALE_LABELS[scale] : '전체 엔트리';
+  const desc = scale ? SCALE_HINTS[scale] : '';
+  const cards = group.runs
+    .flatMap((run) => run.entries)
+    .map((entry) => renderEntryCard(entry, state))
     .join('');
+
   return `
-    <section class="album-group" id="${groupAnchorId(idx)}" data-group-index="${idx}" aria-labelledby="${groupAnchorId(idx)}-title">
-      ${renderGroupHeader(group, idx)}
-      <div class="album-grid${group.scale === 'theme' ? ' is-spread' : ''}">${items}</div>
+    <section class="album-group" id="album-group-${idx}" aria-labelledby="album-group-${idx}-title">
+      <header class="group-head">
+        <div class="group-head-main">
+          <h2 class="group-title" id="album-group-${idx}-title">
+            ${escapeHtml(title)}
+            <span class="group-count">${group.count}</span>
+          </h2>
+          ${desc ? `<p class="group-desc">${escapeHtml(desc)}</p>` : ''}
+        </div>
+      </header>
+      <div class="album-grid">${cards}</div>
     </section>
   `;
 }
 
-/** Rail: 계열 × 스케일 map. Columns filter by scale, rows by series, cells by both. */
-function renderDirectionMap(entries: ShowcaseEntry[], filtered: ShowcaseEntry[], state: AppState): string {
-  const map = buildDirectionMap(entries);
-  if (map.rows.length === 0) return '';
-  const visible = new Set(filtered.map((e) => e.slug));
-  const head = map.scales
-    .map(
-      (scale) =>
-        `<th scope="col"><button type="button" class="map-col" data-map-scale="${scale}" aria-pressed="${state.activeScale === scale}">${SCALE_LABELS[scale]}</button></th>`
-    )
-    .join('');
-  const body = map.rows
-    .map((row) => {
-      const cells = row.cells
-        .map((cell) => {
-          const label = `${seriesLabel(row.series)} ${SCALE_LABELS[cell.scale]}`;
-          if (cell.entries.length === 0) {
-            return `<td><span class="map-cell is-empty" role="img" aria-label="${escapeHtml(label)} 없음">—</span></td>`;
-          }
-          const pressed = state.activeScale === cell.scale && state.activeSeries === row.series;
-          const muted = !cell.entries.some((e) => visible.has(e.slug));
-          return `<td><button
-              type="button"
-              class="map-cell${muted ? ' is-muted' : ''}"
-              data-map-scale="${cell.scale}"
-              data-map-series="${escapeHtml(row.series)}"
-              aria-pressed="${pressed}"
-              aria-label="${escapeHtml(label)} ${cell.entries.length}개만 보기"
-            >${cell.entries.map((e) => `<i style="background:${escapeHtml(spineGradient(e))}"></i>`).join('')}</button></td>`;
-        })
-        .join('');
-      return `<tr>
-        <th scope="row"><button type="button" class="map-row" data-map-series="${escapeHtml(row.series)}" aria-pressed="${state.activeSeries === row.series}" title="${escapeHtml(seriesLabel(row.series))}">${escapeHtml(row.series || '미지정')}</button></th>
-        ${cells}
-      </tr>`;
+function renderShortlistDock(entries: ShowcaseEntry[], state: AppState): string {
+  const count = state.pinnedSlugs.length;
+  if (count === 0) return '';
+
+  const chips = state.pinnedSlugs
+    .map((slug, i) => {
+      const entry = entries.find((e) => e.slug === slug);
+      if (!entry) return '';
+      return `
+        <span class="dock-chip" data-slot="${i}">
+          <span class="dock-chip-title">${escapeHtml(entry.title)}</span>
+          <button type="button" class="dock-chip-remove" data-pin-slug="${escapeHtml(entry.slug)}" aria-label="${escapeHtml(entry.title)} 후보 제거">×</button>
+        </span>
+      `;
     })
     .join('');
-  return `
-    <details class="map-panel" id="map-panel"${state.mapOpen ? ' open' : ''}>
-      <summary class="rail-heading map-summary">
-        <span>방향 지도</span>
-        <span class="map-summary-count">계열 ${map.rows.length} · 엔트리 ${entries.length}</span>
-      </summary>
-      <table class="direction-map">
-        <caption class="visually-hidden">계열과 스케일로 본 엔트리 분포</caption>
-        <colgroup><col class="map-rowhead" />${map.scales.map(() => '<col />').join('')}</colgroup>
-        <thead><tr><td></td>${head}</tr></thead>
-        <tbody>${body}</tbody>
-      </table>
-      <p class="map-note">칸을 누르면 그 엔트리만 테이블에 남고, 다시 누르면 전체로 돌아옵니다.</p>
-    </details>
-  `;
-}
 
-function renderShortlist(entries: ShowcaseEntry[], state: AppState): string {
-  const count = state.pinnedSlugs.length;
-  const slots = Array.from({ length: MAX_PINS }, (_, i) => {
-    const entry: ShowcaseEntry | undefined = entries.find((e) => e.slug === state.pinnedSlugs[i]);
-    if (!entry) {
-      const hint = i === 0 ? '＋를 눌러 후보 추가' : i === 1 ? '2개부터 비교' : `최대 ${MAX_PINS}개`;
-      return `<li class="slot" data-slot="${i}">${hint}</li>`;
-    }
-    return `<li class="slot is-filled" data-slot="${i}">
-      <span class="slot-swatch" style="background:${escapeHtml(spineGradient(entry, '90deg'))}" aria-hidden="true"></span>
-      <span class="slot-title">${escapeHtml(entry.title)}</span>
-      <span class="slot-meta">${SCALE_LABELS[entry.scale]} · ${escapeHtml(seriesLabel(entry.series))}</span>
-      <button type="button" class="slot-remove" data-pin-slug="${escapeHtml(entry.slug)}" aria-label="${escapeHtml(entry.title)} 후보 제거">×</button>
-    </li>`;
-  }).join('');
   return `
-    <aside class="shortlist${count === 0 ? ' is-empty' : ''}" aria-labelledby="shortlist-title">
-      <h2 class="rail-heading" id="shortlist-title">후보 <span class="shortlist-count">${count}/${MAX_PINS}</span></h2>
-      <p class="shortlist-hint">엔트리의 ＋를 누르면 여기에 모입니다. 2개부터 나란히 비교할 수 있습니다.</p>
-      <ol class="slots">${slots}</ol>
-      <div class="shortlist-actions">
+    <aside class="shortlist-dock" aria-label="선택된 후보 비교 바">
+      <span class="dock-label">후보 <strong>${count}/${MAX_PINS}</strong></span>
+      <div class="dock-chips">${chips}</div>
+      <div class="dock-actions">
         <button type="button" class="primary-btn" id="open-compare" ${count < 2 ? 'disabled' : ''}>나란히 비교</button>
-        ${count > 0 ? '<button type="button" class="icon-btn" id="clear-pins">비우기</button>' : ''}
+        <button type="button" class="icon-btn" id="clear-pins">비우기</button>
       </div>
     </aside>
   `;
@@ -279,6 +138,14 @@ function renderShortlist(entries: ShowcaseEntry[], state: AppState): string {
 export function renderAlbum(entries: ShowcaseEntry[], state: AppState): string {
   const filtered = getOrderedEntries(entries, state);
   const allTags = getAllTags(entries);
+  const seriesRows = buildDirectionMap(entries).rows;
+
+  const scaleCounts: Record<'all' | EntryScale, number> = {
+    all: entries.length,
+    theme: entries.filter((e) => e.scale === 'theme').length,
+    section: entries.filter((e) => e.scale === 'section').length,
+    product: entries.filter((e) => e.scale === 'product').length,
+  };
 
   const hasFilters =
     state.activeScale !== 'all' ||
@@ -286,6 +153,40 @@ export function renderAlbum(entries: ShowcaseEntry[], state: AppState): string {
     state.activeTags.size > 0 ||
     state.searchQuery.trim() !== '' ||
     state.onlyPinned;
+
+  const scaleTabsHtml = (['all', ...ORDERED_SCALES] as const)
+    .map(
+      (scale) => `
+      <button
+        type="button"
+        class="scale-tab"
+        data-scale-tab="${scale}"
+        aria-pressed="${state.activeScale === scale}"
+      >
+        <span>${SCALE_LABELS[scale]}</span>
+        <span class="scale-tab-count">${scaleCounts[scale]}</span>
+      </button>
+    `
+    )
+    .join('');
+
+  const seriesChipsHtml = [
+    `<button type="button" class="filter-chip" data-series-chip="all" aria-pressed="${state.activeSeries === 'all'}">전체 계열</button>`,
+    ...seriesRows.map(
+      (row) => `
+        <button
+          type="button"
+          class="filter-chip"
+          data-series-chip="${escapeHtml(row.series)}"
+          aria-pressed="${state.activeSeries === row.series}"
+          title="${escapeHtml(seriesLabel(row.series))}"
+        >
+          <span>${escapeHtml(row.series || '미지정')}</span>
+          <span class="filter-chip-count">${row.total}</span>
+        </button>
+      `
+    ),
+  ].join('');
 
   const tagsHtml = allTags
     .map(
@@ -337,10 +238,12 @@ export function renderAlbum(entries: ShowcaseEntry[], state: AppState): string {
         <button type="button" class="primary-btn empty-reset-btn" id="empty-reset-filters">모든 필터 초기화</button>
       </div>
     `;
-  } else {
-    mainContentHtml = groupEntries(filtered, state.groupBy)
-      .map((group, idx) => renderEntryGroup(group, idx, state))
+  } else if (state.activeScale === 'all') {
+    mainContentHtml = groupEntries(filtered, 'scale')
+      .map((group, idx) => renderScaleGroup(group, idx, state))
       .join('');
+  } else {
+    mainContentHtml = `<div class="album-grid">${filtered.map((entry) => renderEntryCard(entry, state)).join('')}</div>`;
   }
 
   return `
@@ -348,11 +251,13 @@ export function renderAlbum(entries: ShowcaseEntry[], state: AppState): string {
       <div class="shell-header-inner">
         <div class="brand">
           <div class="brand-mark">VP</div>
-          <div>
-            <h1 class="brand-title">Visual Preview Album</h1>
-            <p class="brand-sub">테마부터 제품까지, 착수 전에 미리 보고 체감하는 비주얼 쇼케이스</p>
-          </div>
+          <h1 class="brand-title">Visual Preview Album</h1>
         </div>
+
+        <nav class="scale-tabs" aria-label="스케일 분류">
+          ${scaleTabsHtml}
+        </nav>
+
         <div class="header-controls">
           <div class="search-box">
             <span class="search-icon" aria-hidden="true">⌕</span>
@@ -360,7 +265,7 @@ export function renderAlbum(entries: ShowcaseEntry[], state: AppState): string {
               id="search-input"
               class="search-input"
               type="search"
-              placeholder="엔트리, 계열, 태그 검색..."
+              placeholder="검색..."
               aria-label="엔트리 검색"
               value="${escapeHtml(state.searchQuery)}"
             />
@@ -373,25 +278,14 @@ export function renderAlbum(entries: ShowcaseEntry[], state: AppState): string {
       </div>
     </header>
 
-    <div class="light-table">
-      <aside class="table-rail" aria-label="방향 지도와 필터">
-        ${renderDirectionMap(entries, filtered, state)}
-
-        <section class="rail-section" aria-labelledby="arrange-title">
-          <h2 class="rail-heading" id="arrange-title">테이블 배치</h2>
-          <div class="segmented arrange-seg" role="group" aria-labelledby="arrange-title">
-            ${(Object.keys(GROUP_BY_LABELS) as GroupBy[])
-              .map(
-                (g) =>
-                  `<button type="button" class="seg-btn" data-group-by="${g}" aria-pressed="${state.groupBy === g}">${GROUP_BY_LABELS[g]}</button>`
-              )
-              .join('')}
+    <div class="gallery-shell">
+      <section class="filter-bar" aria-label="계열 및 태그 필터">
+        <div class="filter-bar-row">
+          <div class="series-chips" role="group" aria-label="계열 필터">
+            ${seriesChipsHtml}
           </div>
-        </section>
 
-        <section class="rail-section" aria-labelledby="filter-title">
-          <h2 class="rail-heading" id="filter-title">거르기</h2>
-          <div class="rail-filter-row">
+          <div class="filter-bar-right">
             <button
               type="button"
               class="icon-btn"
@@ -405,28 +299,28 @@ export function renderAlbum(entries: ShowcaseEntry[], state: AppState): string {
               aria-expanded="${state.tagsOpen}"
               aria-controls="tag-row"
             >
-              태그 필터${state.activeTags.size > 0 ? ` <strong>${state.activeTags.size}</strong>` : ''}
+              #태그${state.activeTags.size > 0 ? ` <strong>${state.activeTags.size}</strong>` : ''}
               <span class="tag-toggle-caret" aria-hidden="true">${state.tagsOpen ? '▴' : '▾'}</span>
             </button>
+            <span class="result-summary" aria-live="polite">
+              <span><strong>${filtered.length}</strong> / ${entries.length}</span>
+              ${hasFilters ? '<button type="button" class="tag-clear" id="clear-filters">초기화</button>' : ''}
+            </span>
           </div>
-          ${
-            !state.tagsOpen && state.activeTags.size > 0
-              ? `<div class="tag-row tag-row-inline" role="group" aria-label="선택된 태그">${activeTagsHtml}</div>`
-              : ''
-          }
-          <div class="tag-row" id="tag-row" role="group" aria-label="태그 필터" ${state.tagsOpen ? '' : 'hidden'}>${tagsHtml}</div>
-          <p class="result-summary" aria-live="polite">
-            <span>표시 <strong>${filtered.length}</strong> / ${entries.length}</span>
-            ${hasFilters ? '<button type="button" class="tag-clear" id="clear-filters">필터 초기화</button>' : ''}
-          </p>
-        </section>
-      </aside>
+        </div>
+        ${
+          !state.tagsOpen && state.activeTags.size > 0
+            ? `<div class="tag-row" role="group" aria-label="선택된 태그">${activeTagsHtml}</div>`
+            : ''
+        }
+        <div class="tag-row" id="tag-row" role="group" aria-label="태그 필터" ${state.tagsOpen ? '' : 'hidden'}>${tagsHtml}</div>
+      </section>
 
-      <main class="album-main" aria-label="라이트 테이블">
+      <main class="album-main" aria-label="비주얼 프리뷰 갤러리">
         ${mainContentHtml}
       </main>
-
-      ${renderShortlist(entries, state)}
     </div>
+
+    ${renderShortlistDock(entries, state)}
   `;
 }

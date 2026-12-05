@@ -9,7 +9,6 @@ import {
   openLiveStageState,
   setLoupeState,
   toggleCardMotionState,
-  toggleDirectionMapFilter,
   togglePinState,
   type AppState,
 } from './state';
@@ -201,42 +200,22 @@ function bindEvents(selected: ShowcaseEntry | null) {
     document.getElementById('toggle-shell-theme')?.focus();
   });
 
-  // Direction map: columns filter by scale, rows by series, cells by both (pressing again clears)
-  document.querySelectorAll<HTMLButtonElement>('.direction-map button').forEach((btn) => {
+  // Scale tabs (Mobbin style: 전체 / 테마 / 섹션 / 제품)
+  document.querySelectorAll<HTMLButtonElement>('[data-scale-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const scale = btn.dataset.mapScale as EntryScale | undefined;
-      const series = btn.dataset.mapSeries;
-      toggleDirectionMapFilter(state, { scale, series });
-      const scaleSel = scale ? `[data-map-scale="${scale}"]` : ':not([data-map-scale])';
-      const seriesSel = series !== undefined ? `[data-map-series="${CSS.escape(series)}"]` : ':not([data-map-series])';
-      renderWithReflow(`.direction-map button${scaleSel}${seriesSel}`);
+      const next = (btn.dataset.scaleTab as 'all' | EntryScale) || 'all';
+      if (state.activeScale === next) return;
+      state.activeScale = next;
+      renderWithReflow(`[data-scale-tab="${next}"]`);
     });
   });
 
-  // Hovering or focusing a map cell shows where those entries sit on the table
-  const mapTable = document.querySelector<HTMLElement>('.direction-map');
-  const dimFor = (cell: HTMLElement | null) => {
-    document.querySelectorAll<HTMLElement>('.album-main .entry-card').forEach((card) => {
-      const match = cell !== null && card.dataset.scale === cell.dataset.mapScale && card.dataset.series === cell.dataset.mapSeries;
-      card.classList.toggle('is-dim', cell !== null && !match);
-    });
-  };
-  const cellFrom = (target: EventTarget | null) =>
-    target instanceof Element ? target.closest<HTMLElement>('.map-cell[data-map-series]') : null;
-  mapTable?.addEventListener('pointerover', (e) => dimFor(cellFrom(e.target)));
-  mapTable?.addEventListener('pointerleave', () => dimFor(null));
-  mapTable?.addEventListener('focusin', (e) => dimFor(cellFrom(e.target)));
-  mapTable?.addEventListener('focusout', () => dimFor(null));
-
-  document.getElementById('map-panel')?.addEventListener('toggle', (e) => {
-    state.mapOpen = (e.currentTarget as HTMLDetailsElement).open;
-  });
-
-  document.querySelectorAll<HTMLButtonElement>('[data-group-by]').forEach((btn) => {
+  // Series filter chips (Framer / Mobbin style)
+  document.querySelectorAll<HTMLButtonElement>('[data-series-chip]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const value = btn.dataset.groupBy;
-      state.groupBy = value === 'series' || value === 'none' ? value : 'scale';
-      renderWithReflow(`[data-group-by="${state.groupBy}"]`);
+      const next = btn.dataset.seriesChip ?? 'all';
+      state.activeSeries = state.activeSeries === next && next !== 'all' ? 'all' : next;
+      renderWithReflow(`[data-series-chip="${CSS.escape(state.activeSeries)}"]`);
     });
   });
 
