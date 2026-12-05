@@ -3,10 +3,10 @@
   "subtitle": "사이드바 내비게이션·작업 상태 토글·우측 인스펙터가 실제로 동작하는 제품 단위 웹앱 시안",
   "scale": "product",
   "series": "Looma Studio",
-  "category": "services",
-  "subcategory": "consulting",
+  "category": "workspace",
+  "subcategory": "task-board",
   "featured": true,
-  "order": 5,
+  "order": 7,
   "cover": "cover.png",
   "tags": [
     "product",

@@ -3,10 +3,10 @@
   "subtitle": "Idle → Scanning → Processing → Warning → Locked 5단계 상태 머신에 연동되는 HUD 로더·경고 시그널 섹션",
   "scale": "section",
   "series": "HUD",
-  "category": "software",
-  "subcategory": "ai",
+  "category": "telemetry",
+  "subcategory": "loaders",
   "featured": false,
-  "order": 12,
+  "order": 14,
   "cover": "cover.png",
   "tags": [
     "hud",

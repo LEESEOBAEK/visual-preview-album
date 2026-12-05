@@ -3,10 +3,10 @@
   "subtitle": "정밀 그리드·동심원 레인지 위 벡터 노드 경로 추적과 타겟 락온·좌표 인스펙터가 동작하는 실시간 트래픽 레이더 제품 시안",
   "scale": "product",
   "series": "HUD",
-  "category": "software",
-  "subcategory": "ai",
+  "category": "telemetry",
+  "subcategory": "radar-map",
   "featured": false,
-  "order": 6,
+  "order": 8,
   "cover": "cover.png",
   "tags": [
     "hud",

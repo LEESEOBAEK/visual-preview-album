@@ -3,10 +3,10 @@
   "subtitle": "방위각 컴퍼스 테이프 · 좌표 타겟 레티클 · 로터리 트림 노브 · 4채널 인터락 토글 스위치가 연동되는 HUD 보조 모듈 팩",
   "scale": "section",
   "series": "HUD",
-  "category": "software",
-  "subcategory": "apps",
+  "category": "telemetry",
+  "subcategory": "controls",
   "featured": false,
-  "order": 13,
+  "order": 15,
   "cover": "cover.png",
   "tags": [
     "hud",

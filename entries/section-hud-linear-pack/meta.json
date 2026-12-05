@@ -3,10 +3,10 @@
   "subtitle": "세그먼트 부하 바 · 듀얼 스펙트럼 이퀄라이저 · 양방향 밸런스 미터 · 임계치 룰러 슬라이더가 실시간 연동되는 리니어 계측 섹션 팩",
   "scale": "section",
   "series": "HUD",
-  "category": "software",
-  "subcategory": "fintech",
+  "category": "telemetry",
+  "subcategory": "gauges",
   "featured": false,
-  "order": 11,
+  "order": 13,
   "cover": "cover.png",
   "tags": [
     "hud",

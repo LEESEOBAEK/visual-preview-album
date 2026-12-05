@@ -1,0 +1,55 @@
+{
+  "title": "Atelier Nord Storefront",
+  "subtitle": "웜 뉴트럴 서피스, 4:5 제품 카드, 카테고리 필터와 장바구니 피드백이 연동되는 커머스 섹션 시안",
+  "scale": "section",
+  "series": "Atelier Commerce",
+  "category": "commerce",
+  "subcategory": "storefront",
+  "featured": true,
+  "order": 3,
+  "cover": "cover.png",
+  "tags": [
+    "commerce",
+    "minimal",
+    "light",
+    "grid"
+  ],
+  "defaultAppearance": "light",
+  "supportsThemeSync": true,
+  "viewportWidth": 1280,
+  "viewportHeight": 800,
+  "notes": "과한 배너나 할인 배지를 덜어내고 웜 오프화이트(#FAF9F7) 배경과 4:5 제품 비율, 단정한 타이포그래피로 브랜드 신뢰감을 높이는 프리미엄 리빙 커머스 섹션입니다.",
+  "tokens": [
+    {
+      "name": "--store-bg",
+      "value": "#FAF9F7",
+      "kind": "color"
+    },
+    {
+      "name": "--store-surface",
+      "value": "#FFFFFF",
+      "kind": "color"
+    },
+    {
+      "name": "--store-ink",
+      "value": "#141413",
+      "kind": "color"
+    },
+    {
+      "name": "--store-muted",
+      "value": "#6C6A65",
+      "kind": "color"
+    },
+    {
+      "name": "--store-badge",
+      "value": "#C2410C",
+      "kind": "color"
+    },
+    {
+      "name": "--radius-card",
+      "value": "12px",
+      "kind": "metric"
+    }
+  ],
+  "prompt": "Atelier Nord 스타일의 웜 뉴트럴 커머스 스토어프론트 섹션을 구현해줘. 배경은 #FAF9F7, 카드는 #FFFFFF + 1px 연한 보더, 4:5 제품 썸네일, 상단 필 필터(전체/조명/세라믹/오브제)와 장바구니 카운터 피드백을 포함해 라이트·다크 테마 모두 지원하도록 만들어줘."
+}

@@ -3,10 +3,10 @@
   "subtitle": "위경도 지구 궤도 투영도 · 사인파 지상 궤적(Ground Track) · 위성 풋프린트와 텔레메트리 인스펙터가 연동되는 위성 추적 콘솔",
   "scale": "product",
   "series": "HUD",
-  "category": "software",
-  "subcategory": "apps",
+  "category": "telemetry",
+  "subcategory": "radar-map",
   "featured": false,
-  "order": 7,
+  "order": 9,
   "cover": "cover.png",
   "tags": [
     "hud",

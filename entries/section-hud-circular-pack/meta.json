@@ -3,10 +3,10 @@
   "subtitle": "톱니 링·동심원 눈금·도트 매트릭스·락온 링 4종이 수치·속도·임계치에 실시간 연동되는 인터랙티브 원형 게이지 섹션",
   "scale": "section",
   "series": "HUD",
-  "category": "software",
-  "subcategory": "fintech",
+  "category": "telemetry",
+  "subcategory": "gauges",
   "featured": false,
-  "order": 10,
+  "order": 12,
   "cover": "cover.png",
   "tags": [
     "hud",

@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mono Index Portfolio — Portfolio Product</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f5f5f5;
+      --ink: #0a0a0a;
+      --muted: #737373;
+      --border: rgba(10, 10, 10, 0.1);
+      --accent: #0a0a0a;
+      --accent-fg: #ffffff;
+    }
+    [data-theme='dark'] {
+      --bg: #0c0c0d;
+      --surface: #171719;
+      --ink: #fafafa;
+      --muted: #8e8e93;
+      --border: rgba(255, 255, 255, 0.1);
+      --accent: #fafafa;
+      --accent-fg: #0c0c0d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .page {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 26px 32px 40px;
+    }
+    .bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 30px;
+      font-size: 13px;
+    }
+    .logo {
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #10b981;
+    }
+    .split {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 36px;
+      align-items: start;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: 40px;
+      font-weight: 650;
+      letter-spacing: -0.04em;
+      line-height: 1.08;
+    }
+    .lead {
+      margin: 0 0 26px;
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: var(--muted);
+      max-width: 440px;
+    }
+    .index-list {
+      border-top: 1px solid var(--border);
+    }
+    .index-item {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 36px 1fr auto;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 8px;
+      border: 0;
+      border-bottom: 1px solid var(--border);
+      background: transparent;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background 180ms ease;
+    }
+    .index-item:hover,
+    .index-item[aria-pressed='true'] {
+      background: var(--surface);
+    }
+    .num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .proj-name {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+    .proj-year {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .preview-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .preview-canvas {
+      aspect-ratio: 4 / 3;
+      border-radius: 10px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #ffffff;
+    }
+    .preview-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.78;
+    }
+    .preview-headline {
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+    .preview-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .preview-meta strong {
+      color: var(--ink);
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="bar">
+      <span class="logo">KAI MARLOW — STUDIO</span>
+      <span class="status"><span class="dot"></span>Available for Q3 Design Systems</span>
+    </header>
+
+    <div class="split">
+      <div>
+        <h1>Interfaces built with<br/>editorial restraint.</h1>
+        <p class="lead">스위스 타이포그래피 인덱스 리스트와 우측 대형 케이스 프리뷰를 결합한 디자이너·스튜디오 포트폴리오 시안입니다.</p>
+        <div class="index-list" role="group" aria-label="Selected Works">
+          <button type="button" class="index-item" data-idx="0" aria-pressed="true">
+            <span class="num">01</span>
+            <span class="proj-name">Linearity Design System</span>
+            <span class="proj-year">2026</span>
+          </button>
+          <button type="button" class="index-item" data-idx="1" aria-pressed="false">
+            <span class="num">02</span>
+            <span class="proj-name">Vela Financial Mobile</span>
+            <span class="proj-year">2025</span>
+          </button>
+          <button type="button" class="index-item" data-idx="2" aria-pressed="false">
+            <span class="num">03</span>
+            <span class="proj-name">Nordic Architecture Archive</span>
+            <span class="proj-year">2025</span>
+          </button>
+          <button type="button" class="index-item" data-idx="3" aria-pressed="false">
+            <span class="num">04</span>
+            <span class="proj-name">Monolith AI Workspace</span>
+            <span class="proj-year">2024</span>
+          </button>
+        </div>
+      </div>
+
+      <aside class="preview-card" aria-live="polite">
+        <div class="preview-canvas" id="preview-canvas" style="background:linear-gradient(135deg,#18181b,#27272a);">
+          <span class="preview-tag" id="preview-tag">DESIGN SYSTEM · 2026</span>
+          <div class="preview-headline" id="preview-headline">Linearity System</div>
+        </div>
+        <div class="preview-meta">
+          <strong id="preview-role">Lead Product Designer</strong>
+          <span id="preview-scope">Tokens · Web · Components</span>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const applyTheme = (t) => { document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light'; };
+    applyTheme(params.get('theme') || 'light');
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'vpa:set-theme') applyTheme(e.data.theme);
+    });
+
+    const works = [
+      { tag: 'DESIGN SYSTEM · 2026', headline: 'Linearity System', role: 'Lead Product Designer', scope: 'Tokens · Web · Components', bg: 'linear-gradient(135deg,#18181b,#27272a)' },
+      { tag: 'FINTECH APP · 2025', headline: 'Vela Banking', role: 'Principal UI Designer', scope: 'iOS · Motion · Identity', bg: 'linear-gradient(135deg,#0f172a,#1d4ed8)' },
+      { tag: 'EDITORIAL · 2025', headline: 'Nordic Archive', role: 'Art Direction', scope: 'Typography · Grid · Web', bg: 'linear-gradient(135deg,#44403c,#78716c)' },
+      { tag: 'AI PRODUCT · 2024', headline: 'Monolith Studio', role: 'Founding Designer', scope: 'Workspace · Design Ops', bg: 'linear-gradient(135deg,#064e3b,#047857)' },
+    ];
+
+    document.querySelectorAll('.index-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const w = works[Number(btn.dataset.idx)] || works[0];
+        document.querySelectorAll('.index-item').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        document.getElementById('preview-canvas').style.background = w.bg;
+        document.getElementById('preview-tag').textContent = w.tag;
+        document.getElementById('preview-headline').textContent = w.headline;
+        document.getElementById('preview-role').textContent = w.role;
+        document.getElementById('preview-scope').textContent = w.scope;
+      });
+    });
+  </script>
+</body>
+</html>

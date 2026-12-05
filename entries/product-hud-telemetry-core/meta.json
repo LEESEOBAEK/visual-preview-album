@@ -3,10 +3,10 @@
   "subtitle": "중앙 동심원 코어 · 좌측 서브시스템 레일 · 우측 파형 인스펙터 · 하단 라이브 로그가 연동되는 현대적 시스템 관제 콘솔",
   "scale": "product",
   "series": "HUD",
-  "category": "software",
-  "subcategory": "saas",
+  "category": "telemetry",
+  "subcategory": "gauges",
   "featured": false,
-  "order": 8,
+  "order": 10,
   "cover": "cover.png",
   "tags": [
     "hud",
