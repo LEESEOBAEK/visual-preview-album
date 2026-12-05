@@ -1754,7 +1754,7 @@ a:focus-visible,
 }
 
 /* =========================================================================
-   MOBILE BOTTOM BAR & RESPONSIVE ADAPTATIONS (<= 768px)
+   MOBILE BOTTOM BAR & RESPONSIVE ADAPTATIONS (<= 760px)
    ========================================================================= */
 .mobile-stage-bar {
   display: none;
@@ -1766,7 +1766,7 @@ a:focus-visible,
   flex-shrink: 0;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 760px) {
   .desktop-only {
     display: none !important;
   }
