@@ -1,16 +1,21 @@
 import { entries } from 'virtual:entries-manifest';
-import type { EntryScale, EntryToken, ShowcaseEntry, SortOption, ViewportPreset } from './types';
+import type { EntryScale, EntryToken, GroupBy, ShowcaseEntry, ViewportPreset } from './types';
 import {
   MAX_PINS,
+  buildDirectionMap,
   buildIframeUrl,
   closeLiveStageState,
-  filterAndSortEntries,
+  getOrderedEntries,
+  getSpineColors,
   getThemeSyncBadge,
+  groupEntries,
   handleCardVisibilityChange,
   openCompareState,
   openLiveStageState,
   togglePinState,
   type AppState,
+  type EntryGroup,
+  type SeriesRun,
 } from './state';
 
 const SCALE_LABELS: Record<'all' | EntryScale, string> = {
@@ -20,11 +25,22 @@ const SCALE_LABELS: Record<'all' | EntryScale, string> = {
   product: '제품',
 };
 
-const SCALE_HINTS: Record<'all' | EntryScale, string> = {
-  all: '모든 스케일(테마 · 섹션 · 제품)의 엔트리를 한눈에 탐색합니다. 타일을 클릭하면 라이브 스테이지가 열립니다.',
-  theme: '테마(Theme): 프로젝트 전반에 적용할 컬러 · 타이포그래피 · 서피스 · 여백 규칙을 검증합니다.',
-  section: '섹션(Section): 랜딩 히어로, 벤토 그리드 등 단일 화면 블록의 레이아웃과 인터랙션을 검증합니다.',
-  product: '제품(Product): 사이드바 · 메인 보드 · 인스펙터 등 앱 전체 골격과 작업 흐름을 검증합니다.',
+const SCALE_HINTS: Record<EntryScale, string> = {
+  theme: '프로젝트 전반에 적용할 컬러 · 타이포그래피 · 서피스 · 여백 규칙',
+  section: '랜딩 히어로, 계측 팩처럼 단일 화면 블록의 레이아웃과 인터랙션',
+  product: '사이드바 · 메인 보드 · 인스펙터까지 앱 전체 골격과 작업 흐름',
+};
+
+const SCALE_ORDINALS: Record<EntryScale, string> = {
+  theme: '01',
+  section: '02',
+  product: '03',
+};
+
+const GROUP_BY_LABELS: Record<GroupBy, string> = {
+  scale: '스케일 순',
+  series: '계열 순',
+  none: '이름순',
 };
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -51,11 +67,13 @@ const initialEntry = initialSlug ? entries.find((e) => e.slug === initialSlug) :
 const state: AppState = {
   shellTheme: window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
   activeScale: 'all',
+  activeSeries: 'all',
   activeTags: new Set(),
   searchQuery: '',
-  sortBy: 'recent',
+  groupBy: 'scale',
+  tagsOpen: false,
   onlyPinned: false,
-  gridCols: 3,
+  mapOpen: !isMobileViewport(),
   pinnedSlugs: [],
   selectedSlug: initialEntry ? initialEntry.slug : null,
   compareOpen: false,
@@ -87,9 +105,8 @@ function syncAllCardMotionUI() {
     btn.setAttribute('aria-pressed', String(playing));
     btn.title = playing ? '모션 일시정지' : '이 엔트리만 재생';
     const icon = btn.querySelector('.motion-icon');
-    const label = btn.querySelector('.motion-label');
     if (icon) icon.textContent = playing ? '⏸' : '▶';
-    if (label) label.textContent = playing ? 'LIVE' : '재생';
+    btn.closest('.entry-card')?.classList.toggle('is-live', playing);
 
     const wrap = btn.closest<HTMLElement>('.entry-preview-wrap');
     const iframe = wrap?.querySelector<HTMLIFrameElement>('.entry-preview-iframe') ?? null;
@@ -106,7 +123,11 @@ function getAllTags(): string[] {
 }
 
 function getFilteredEntries(): ShowcaseEntry[] {
-  return filterAndSortEntries(entries, state);
+  return getOrderedEntries(entries, state);
+}
+
+function seriesLabel(series: string): string {
+  return series ? `${series} 계열` : '계열 미지정';
 }
 
 function showToast(message: string) {
@@ -161,23 +182,50 @@ function escapeHtml(value: string): string {
     .replaceAll("'", '&#39;');
 }
 
-function openLiveStage(slug: string) {
-  const opened = openLiveStageState(state, entries, slug, {
-    prefersReducedMotion,
-    isMobile: isMobileViewport(),
-  });
-  if (!opened) return;
-  setHashSlug(slug);
-  render();
+/** Opens the live stage; from an album card the preview grows into the stage (View Transition). */
+function openLiveStage(slug: string, animateFrom: HTMLElement | null = null) {
+  if (!entries.some((e) => e.slug === slug)) return;
+  const apply = () => {
+    if (!openLiveStageState(state, entries, slug, { prefersReducedMotion, isMobile: isMobileViewport() })) return;
+    loupeSlug = null;
+    setHashSlug(slug);
+    render();
+  };
+  const focusClose = () => document.getElementById('close-stage')?.focus();
+  if (!animateFrom) {
+    apply();
+    focusClose();
+    return;
+  }
+  withViewTransition(apply, () => {
+    animateFrom.style.viewTransitionName = 'stage-visual';
+  }).then(focusClose);
 }
 
+/** Closes the live stage; the stage shrinks back into the entry it came from. */
 function closeLiveStage() {
-  closeLiveStageState(state);
-  setHashSlug(null);
-  render();
+  const slug = state.selectedSlug;
+  if (!slug) return;
+  withViewTransition(() => {
+    closeLiveStageState(state);
+    setHashSlug(null);
+    render();
+    const target = cardPreview(slug);
+    if (target) target.style.viewTransitionName = 'stage-visual';
+  }).then(() => {
+    cardPreview(slug)?.style.removeProperty('view-transition-name');
+    findCard(slug)?.querySelector<HTMLButtonElement>('.entry-hit')?.focus({ preventScroll: true });
+  });
 }
 
 function togglePin(slug: string) {
+  const fromAlbum = !state.selectedSlug && !state.compareOpen;
+  const from = fromAlbum ? cardPreview(slug)?.getBoundingClientRect() : undefined;
+  const pinsBefore = state.pinnedSlugs.length;
+  const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const focusSelector =
+    focused?.dataset.pinSlug === slug && focused.classList[0] ? `.${focused.classList[0]}[data-pin-slug="${CSS.escape(slug)}"]` : null;
+
   const result = togglePinState(state, slug, MAX_PINS);
   if (result === 'removed') {
     showToast('후보 핀 해제됨');
@@ -185,9 +233,29 @@ function togglePin(slug: string) {
     showToast(`후보는 최대 ${MAX_PINS}개까지 핀할 수 있습니다`);
     return;
   } else {
-    showToast('후보 트레이에 추가됨');
+    showToast('후보에 추가됨');
   }
   render();
+  if (focusSelector) document.querySelector<HTMLElement>(focusSelector)?.focus({ preventScroll: true });
+  if (result === 'added') {
+    flyToShortlist(slug, from);
+    if (pinsBefore < 2 && state.pinnedSlugs.length >= 2 && !prefersReducedMotion) {
+      document.getElementById('open-compare')?.classList.add('is-ready');
+    }
+  }
+}
+
+function openCompare() {
+  withViewTransition(() => {
+    if (openCompareState(state)) render();
+  }).then(() => document.getElementById('close-compare')?.focus());
+}
+
+function closeCompare() {
+  withViewTransition(() => {
+    state.compareOpen = false;
+    render();
+  }).then(() => document.getElementById('open-compare')?.focus());
 }
 
 function syncStageIframeTheme(appearance: 'light' | 'dark') {
@@ -276,37 +344,281 @@ function renderEntryPreviewMarkup(entry: ShowcaseEntry, allowMotion = true): str
   ></iframe>`;
 }
 
+/** Hard-stop gradient of an entry's color tokens: its spine on the map, index cards and shortlist. */
+function spineGradient(entry: ShowcaseEntry, direction = '180deg'): string {
+  const colors = getSpineColors(entry);
+  if (colors.length === 0) return 'var(--border-strong)';
+  if (colors.length === 1) return colors[0];
+  const step = 100 / colors.length;
+  const stops = colors.map((c, i) => `${c} ${(i * step).toFixed(2)}% ${((i + 1) * step).toFixed(2)}%`);
+  return `linear-gradient(${direction}, ${stops.join(', ')})`;
+}
+
+function renderSpine(entry: ShowcaseEntry, className: string): string {
+  const colors = getSpineColors(entry);
+  if (!colors.length) return '';
+  return `<span class="${className}" aria-hidden="true">${colors
+    .map((c) => `<i style="background:${escapeHtml(c)}"></i>`)
+    .join('')}</span>`;
+}
+
+/** Theme entries show the actual palette and display font, since tokens are what a theme decides. */
+function renderSpecimen(entry: ShowcaseEntry): string {
+  const colors = entry.tokens.filter((t) => t.kind === 'color').slice(0, 5);
+  const font = entry.tokens.find((t) => t.kind === 'font');
+  if (!colors.length && !font) return '';
+  return `
+    <div class="entry-specimen" aria-hidden="true">
+      ${
+        font
+          ? `<span class="specimen-type" style="font-family:${escapeHtml(font.value)}">Aa 가</span>`
+          : ''
+      }
+      <span class="specimen-swatches">
+        ${colors
+          .map(
+            (t) => `<span class="specimen-swatch">
+              <i style="background:${escapeHtml(t.value)}"></i>
+              <code>${escapeHtml(t.value.startsWith('#') ? t.value.toUpperCase() : t.name)}</code>
+            </span>`
+          )
+          .join('')}
+      </span>
+    </div>
+  `;
+}
+
+/** Card meta says only what the chapter and index card have not already said. */
+function cardMeta(entry: ShowcaseEntry, group: EntryGroup, run: SeriesRun): string {
+  if (group.kind === 'scale') return run.entries.length > 1 ? '' : seriesLabel(entry.series);
+  if (group.kind === 'series' && !group.mergedSingles) return SCALE_LABELS[entry.scale];
+  return `${SCALE_LABELS[entry.scale]} · ${seriesLabel(entry.series)}`;
+}
+
+function renderEntryCard(entry: ShowcaseEntry, meta: string): string {
+  const isPinned = state.pinnedSlugs.includes(entry.slug);
+  const playing = isCardMotionPlaying(entry.slug);
+  const metaParts = [meta, entry.sourceType === 'external' ? '외부 URL' : ''].filter(Boolean);
+  return `
+    <article
+      class="entry-card${playing ? ' is-live' : ''}"
+      data-slug="${escapeHtml(entry.slug)}"
+      data-scale="${entry.scale}"
+      data-series="${escapeHtml(entry.series)}"
+    >
+      <div class="entry-preview-wrap" data-vw="${entry.viewportWidth}" data-vh="${entry.viewportHeight}" data-preview-slug="${escapeHtml(entry.slug)}">
+        ${renderEntryPreviewMarkup(entry)}
+        ${entry.supportsMotionControl ? '<span class="loupe-label" aria-hidden="true">LIVE</span>' : ''}
+      </div>
+      ${renderSpine(entry, 'entry-spine')}
+      ${entry.scale === 'theme' ? renderSpecimen(entry) : ''}
+      <div class="entry-body">
+        <h3 class="entry-title">${escapeHtml(entry.title)}</h3>
+        <p class="entry-subtitle">${escapeHtml(entry.subtitle)}</p>
+        ${metaParts.length ? `<p class="entry-meta">${metaParts.map(escapeHtml).join(' · ')}</p>` : ''}
+      </div>
+      <button
+        type="button"
+        class="entry-hit"
+        data-open-slug="${escapeHtml(entry.slug)}"
+        aria-label="${escapeHtml(entry.title)} 라이브 스테이지 열기"
+      ></button>
+      ${
+        entry.supportsMotionControl
+          ? `<button
+              type="button"
+              class="card-motion-btn"
+              data-motion-slug="${escapeHtml(entry.slug)}"
+              aria-pressed="${playing}"
+              aria-label="${escapeHtml(entry.title)} 라이브 모션 ${playing ? '일시정지' : '재생'}"
+              title="${playing ? '모션 일시정지' : '이 엔트리만 재생'}"
+            ><span class="motion-icon" aria-hidden="true">${playing ? '⏸' : '▶'}</span></button>`
+          : ''
+      }
+      <button
+        type="button"
+        class="pin-btn"
+        data-pin-slug="${escapeHtml(entry.slug)}"
+        aria-pressed="${isPinned}"
+        aria-label="${escapeHtml(entry.title)} 후보 ${isPinned ? '해제' : '추가'}"
+        title="${isPinned ? '후보 해제' : '후보에 추가'}"
+      >${isPinned ? '✓' : '+'}</button>
+    </article>
+  `;
+}
+
+function groupTitle(group: EntryGroup): string {
+  if (group.kind === 'scale' && group.scale) return SCALE_LABELS[group.scale];
+  if (group.mergedSingles) return '단일 엔트리 계열';
+  if (group.kind === 'series') return seriesLabel(group.series ?? '');
+  return '전체 엔트리';
+}
+
+function groupDescription(group: EntryGroup): string {
+  if (group.kind === 'scale' && group.scale) return SCALE_HINTS[group.scale];
+  if (group.mergedSingles) return group.runs.map((r) => r.series || '미지정').join(' · ');
+  if (group.kind === 'series') {
+    const entriesInGroup = group.runs.flatMap((r) => r.entries);
+    return (['theme', 'section', 'product'] as const)
+      .map((scale) => [scale, entriesInGroup.filter((e) => e.scale === scale).length] as const)
+      .filter(([, n]) => n > 0)
+      .map(([scale, n]) => `${SCALE_LABELS[scale]} ${n}`)
+      .join(' · ');
+  }
+  return '이름순으로 나열합니다';
+}
+
+function groupOrdinal(idx: number): string {
+  return String(idx + 1).padStart(2, '0');
+}
+
+function groupAnchorId(idx: number): string {
+  return `album-group-${idx}`;
+}
+
+function renderGroupHeader(group: EntryGroup, idx: number): string {
+  return `
+    <header class="group-head">
+      <span class="group-ordinal" aria-hidden="true">${groupOrdinal(idx)}</span>
+      <div class="group-head-main">
+        <h2 class="group-title" id="${groupAnchorId(idx)}-title">
+          ${escapeHtml(groupTitle(group))}
+          <span class="group-count">${group.count}</span>
+        </h2>
+        <p class="group-desc">${escapeHtml(groupDescription(group))}</p>
+      </div>
+      ${
+        group.kind === 'scale' && group.scale
+          ? `<span class="group-zoom" aria-hidden="true">${(['theme', 'section', 'product'] as const)
+              .map((scale) => `<i class="${scale === group.scale ? 'is-on' : ''}"></i>`)
+              .join('')}</span>`
+          : ''
+      }
+    </header>
+  `;
+}
+
+/** Divider card in front of a multi-entry 계열 inside a scale chapter. */
+function renderIndexCard(run: SeriesRun, scale: EntryScale): string {
+  return `
+    <div class="index-card" data-scale="${scale}" data-series="${escapeHtml(run.series)}">
+      <p class="index-card-kicker">계열</p>
+      <p class="index-card-title">${escapeHtml(run.series || '미지정')}<span>${run.entries.length}</span></p>
+      <span class="index-card-shelf" aria-hidden="true">${run.entries
+        .map((e) => `<i style="background:${escapeHtml(spineGradient(e))}"></i>`)
+        .join('')}</span>
+      <p class="index-card-desc">같은 비주얼 언어를 ${SCALE_LABELS[scale]} 스케일에서 ${run.entries.length}가지로 전개</p>
+    </div>
+  `;
+}
+
+function renderEntryGroup(group: EntryGroup, idx: number): string {
+  const items = group.runs
+    .map((run) => {
+      const divider = group.kind === 'scale' && group.scale && run.entries.length > 1 ? renderIndexCard(run, group.scale) : '';
+      return divider + run.entries.map((e) => renderEntryCard(e, cardMeta(e, group, run))).join('');
+    })
+    .join('');
+  return `
+    <section class="album-group" id="${groupAnchorId(idx)}" data-group-index="${idx}" aria-labelledby="${groupAnchorId(idx)}-title">
+      ${renderGroupHeader(group, idx)}
+      <div class="album-grid${group.scale === 'theme' ? ' is-spread' : ''}">${items}</div>
+    </section>
+  `;
+}
+
+/** Rail: 계열 × 스케일 map. Columns filter by scale, rows by series, cells by both. */
+function renderDirectionMap(filtered: ShowcaseEntry[]): string {
+  const map = buildDirectionMap(entries);
+  if (map.rows.length === 0) return '';
+  const visible = new Set(filtered.map((e) => e.slug));
+  const head = map.scales
+    .map(
+      (scale) =>
+        `<th scope="col"><button type="button" class="map-col" data-map-scale="${scale}" aria-pressed="${state.activeScale === scale}">${SCALE_LABELS[scale]}</button></th>`
+    )
+    .join('');
+  const body = map.rows
+    .map((row) => {
+      const cells = row.cells
+        .map((cell) => {
+          const label = `${seriesLabel(row.series)} ${SCALE_LABELS[cell.scale]}`;
+          if (cell.entries.length === 0) {
+            return `<td><span class="map-cell is-empty" role="img" aria-label="${escapeHtml(label)} 없음">—</span></td>`;
+          }
+          const pressed = state.activeScale === cell.scale && state.activeSeries === row.series;
+          const muted = !cell.entries.some((e) => visible.has(e.slug));
+          return `<td><button
+              type="button"
+              class="map-cell${muted ? ' is-muted' : ''}"
+              data-map-scale="${cell.scale}"
+              data-map-series="${escapeHtml(row.series)}"
+              aria-pressed="${pressed}"
+              aria-label="${escapeHtml(label)} ${cell.entries.length}개만 보기"
+            >${cell.entries.map((e) => `<i style="background:${escapeHtml(spineGradient(e))}"></i>`).join('')}</button></td>`;
+        })
+        .join('');
+      return `<tr>
+        <th scope="row"><button type="button" class="map-row" data-map-series="${escapeHtml(row.series)}" aria-pressed="${state.activeSeries === row.series}" title="${escapeHtml(seriesLabel(row.series))}">${escapeHtml(row.series || '미지정')}</button></th>
+        ${cells}
+      </tr>`;
+    })
+    .join('');
+  return `
+    <details class="map-panel" id="map-panel"${state.mapOpen ? ' open' : ''}>
+      <summary class="rail-heading map-summary">
+        <span>방향 지도</span>
+        <span class="map-summary-count">계열 ${map.rows.length} · 엔트리 ${entries.length}</span>
+      </summary>
+      <table class="direction-map">
+        <caption class="visually-hidden">계열과 스케일로 본 엔트리 분포</caption>
+        <colgroup><col class="map-rowhead" />${map.scales.map(() => '<col />').join('')}</colgroup>
+        <thead><tr><td></td>${head}</tr></thead>
+        <tbody>${body}</tbody>
+      </table>
+      <p class="map-note">칸을 누르면 그 엔트리만 테이블에 남고, 다시 누르면 전체로 돌아옵니다.</p>
+    </details>
+  `;
+}
+
+function renderShortlist(): string {
+  const count = state.pinnedSlugs.length;
+  const slots = Array.from({ length: MAX_PINS }, (_, i) => {
+    const entry: ShowcaseEntry | undefined = entries.find((e) => e.slug === state.pinnedSlugs[i]);
+    if (!entry) {
+      const hint = i === 0 ? '＋를 눌러 후보 추가' : i === 1 ? '2개부터 비교' : `최대 ${MAX_PINS}개`;
+      return `<li class="slot" data-slot="${i}">${hint}</li>`;
+    }
+    return `<li class="slot is-filled" data-slot="${i}">
+      <span class="slot-swatch" style="background:${escapeHtml(spineGradient(entry, '90deg'))}" aria-hidden="true"></span>
+      <span class="slot-title">${escapeHtml(entry.title)}</span>
+      <span class="slot-meta">${SCALE_LABELS[entry.scale]} · ${escapeHtml(seriesLabel(entry.series))}</span>
+      <button type="button" class="slot-remove" data-pin-slug="${escapeHtml(entry.slug)}" aria-label="${escapeHtml(entry.title)} 후보 제거">×</button>
+    </li>`;
+  }).join('');
+  return `
+    <aside class="shortlist${count === 0 ? ' is-empty' : ''}" aria-labelledby="shortlist-title">
+      <h2 class="rail-heading" id="shortlist-title">후보 <span class="shortlist-count">${count}/${MAX_PINS}</span></h2>
+      <p class="shortlist-hint">엔트리의 ＋를 누르면 여기에 모입니다. 2개부터 나란히 비교할 수 있습니다.</p>
+      <ol class="slots">${slots}</ol>
+      <div class="shortlist-actions">
+        <button type="button" class="primary-btn" id="open-compare" ${count < 2 ? 'disabled' : ''}>나란히 비교</button>
+        ${count > 0 ? '<button type="button" class="icon-btn" id="clear-pins">비우기</button>' : ''}
+      </div>
+    </aside>
+  `;
+}
+
 function renderAlbum(): string {
   const filtered = getFilteredEntries();
   const allTags = getAllTags();
-  const counts: Record<'all' | EntryScale, number> = {
-    all: entries.length,
-    theme: entries.filter((e) => e.scale === 'theme').length,
-    section: entries.filter((e) => e.scale === 'section').length,
-    product: entries.filter((e) => e.scale === 'product').length,
-  };
 
   const hasFilters =
     state.activeScale !== 'all' ||
+    state.activeSeries !== 'all' ||
     state.activeTags.size > 0 ||
     state.searchQuery.trim() !== '' ||
     state.onlyPinned;
-
-  const scaleTabsHtml = (['all', 'theme', 'section', 'product'] as const)
-    .map(
-      (scale) => `
-      <button
-        type="button"
-        class="scale-tab"
-        data-scale="${scale}"
-        aria-pressed="${state.activeScale === scale}"
-      >
-        <span>${SCALE_LABELS[scale]}</span>
-        <span class="tab-count">${counts[scale]}</span>
-      </button>
-    `
-    )
-    .join('');
 
   const tagsHtml = allTags
     .map(
@@ -318,6 +630,14 @@ function renderAlbum(): string {
         aria-pressed="${state.activeTags.has(tag)}"
       >#${escapeHtml(tag)}</button>
     `
+    )
+    .join('');
+
+  const activeTagsHtml = Array.from(state.activeTags)
+    .sort()
+    .map(
+      (tag) =>
+        `<button type="button" class="tag-pill" data-tag="${escapeHtml(tag)}" aria-pressed="true" aria-label="#${escapeHtml(tag)} 태그 해제">#${escapeHtml(tag)} ×</button>`
     )
     .join('');
 
@@ -336,8 +656,9 @@ function renderAlbum(): string {
   } else if (filtered.length === 0) {
     const activeConditions: string[] = [];
     if (state.activeScale !== 'all') activeConditions.push(`스케일: ${SCALE_LABELS[state.activeScale]}`);
+    if (state.activeSeries !== 'all') activeConditions.push(`계열: ${escapeHtml(state.activeSeries)}`);
     if (state.activeTags.size > 0) {
-      activeConditions.push(`태그: ${Array.from(state.activeTags).map((t) => `#${t}`).join(', ')}`);
+      activeConditions.push(`태그: ${Array.from(state.activeTags).map((t) => `#${escapeHtml(t)}`).join(', ')}`);
     }
     if (state.searchQuery.trim()) activeConditions.push(`검색어: "${escapeHtml(state.searchQuery.trim())}"`);
     if (state.onlyPinned) activeConditions.push('후보만 보기');
@@ -350,97 +671,10 @@ function renderAlbum(): string {
       </div>
     `;
   } else {
-    mainContentHtml = `<div class="album-grid cols-${state.gridCols}">${filtered
-      .map((entry) => {
-        const isPinned = state.pinnedSlugs.includes(entry.slug);
-        const cardPlaying = isCardMotionPlaying(entry.slug);
-        const canControlMotion = entry.supportsMotionControl;
-        const visibleTags = entry.tags.slice(0, 4);
-        const extraTagCount = Math.max(0, entry.tags.length - visibleTags.length);
-        return `
-          <article
-            class="entry-card"
-            tabindex="0"
-            role="button"
-            data-open-slug="${escapeHtml(entry.slug)}"
-            aria-label="${escapeHtml(entry.title)} 라이브 스테이지 열기"
-          >
-            <div class="entry-preview-wrap" data-vw="${entry.viewportWidth}" data-vh="${entry.viewportHeight}" data-preview-slug="${escapeHtml(entry.slug)}">
-              ${renderEntryPreviewMarkup(entry)}
-              ${
-                canControlMotion
-                  ? `<button
-                      type="button"
-                      class="card-motion-btn"
-                      data-motion-slug="${escapeHtml(entry.slug)}"
-                      aria-pressed="${cardPlaying}"
-                      aria-label="${escapeHtml(entry.title)} 라이브 모션 ${cardPlaying ? '일시정지' : '재생'}"
-                      title="${cardPlaying ? '모션 일시정지' : '모션 재생'}"
-                    >
-                      <span class="motion-icon" aria-hidden="true">${cardPlaying ? '⏸' : '▶'}</span>
-                      <span class="motion-label">${cardPlaying ? 'LIVE' : '재생'}</span>
-                    </button>`
-                  : ''
-              }
-              <span class="entry-hover-pill">라이브 스테이지에서 체험 ↗</span>
-            </div>
-            <div class="entry-body">
-              <div class="entry-meta-top">
-                <div class="entry-meta-left">
-                  <span class="scale-badge ${entry.scale}">${SCALE_LABELS[entry.scale]}</span>
-                  <span class="source-chip">${entry.sourceType === 'external' ? 'external url' : `entries/${escapeHtml(entry.slug)}`}</span>
-                </div>
-                <button
-                  type="button"
-                  class="pin-btn"
-                  data-pin-slug="${escapeHtml(entry.slug)}"
-                  aria-pressed="${isPinned}"
-                  aria-label="${escapeHtml(entry.title)} 후보 핀 ${isPinned ? '해제' : '추가'}"
-                >${isPinned ? '핀됨' : '+ 후보'}</button>
-              </div>
-              <h2 class="entry-title">${escapeHtml(entry.title)}</h2>
-              <p class="entry-subtitle">${escapeHtml(entry.subtitle)}</p>
-              <div class="entry-tags">
-                ${visibleTags.map((t) => `<span class="entry-tag">#${escapeHtml(t)}</span>`).join('')}
-                ${extraTagCount > 0 ? `<span class="entry-tag">+${extraTagCount}</span>` : ''}
-              </div>
-            </div>
-          </article>
-        `;
-      })
-      .join('')}</div>`;
+    mainContentHtml = groupEntries(filtered, state.groupBy)
+      .map((group, idx) => renderEntryGroup(group, idx))
+      .join('');
   }
-
-  const shortlistTrayHtml =
-    state.pinnedSlugs.length > 0 && !state.selectedSlug && !state.compareOpen
-      ? `
-        <div class="shortlist-tray" role="region" aria-label="후보 엔트리 트레이">
-          <div class="tray-label">후보 <strong>${state.pinnedSlugs.length}</strong></div>
-          <div class="tray-chips">
-            ${state.pinnedSlugs
-              .map((slug) => {
-                const found = entries.find((e) => e.slug === slug);
-                return `
-                  <span class="tray-chip">
-                    <span class="tray-chip-title">${escapeHtml(found ? found.title : slug)}</span>
-                    <button type="button" class="tray-chip-remove" data-pin-slug="${escapeHtml(slug)}" aria-label="${escapeHtml(found ? found.title : slug)} 후보 제거">×</button>
-                  </span>
-                `;
-              })
-              .join('')}
-          </div>
-          <div class="tray-actions">
-            <button
-              type="button"
-              class="primary-btn tray-compare-btn"
-              id="open-compare"
-              ${state.pinnedSlugs.length < 2 ? 'disabled' : ''}
-            >나란히 비교 (${Math.min(state.pinnedSlugs.length, 2)})</button>
-            <button type="button" class="icon-btn tray-clear-btn" id="clear-pins">비우기</button>
-          </div>
-        </div>
-      `
-      : '';
 
   return `
     <header class="shell-header">
@@ -459,7 +693,8 @@ function renderAlbum(): string {
               id="search-input"
               class="search-input"
               type="search"
-              placeholder="엔트리, 태그, 키워드 검색..."
+              placeholder="엔트리, 계열, 태그 검색..."
+              aria-label="엔트리 검색"
               value="${escapeHtml(state.searchQuery)}"
             />
             <span class="search-kbd" aria-hidden="true">/</span>
@@ -471,46 +706,61 @@ function renderAlbum(): string {
       </div>
     </header>
 
-    <section class="filter-bar" aria-label="엔트리 필터 및 정렬">
-      <div class="filter-row">
-        <div class="scale-tabs" role="group" aria-label="스케일 필터">
-          ${scaleTabsHtml}
-        </div>
-        <div class="filter-controls-right">
-          <button
-            type="button"
-            class="icon-btn filter-compact-btn"
-            id="toggle-only-pinned"
-            aria-pressed="${state.onlyPinned}"
-          >후보만 (${state.pinnedSlugs.length})</button>
-          <select id="sort-select" class="filter-select" aria-label="정렬 기준">
-            <option value="recent" ${state.sortBy === 'recent' ? 'selected' : ''}>최근 업데이트순</option>
-            <option value="scale" ${state.sortBy === 'scale' ? 'selected' : ''}>스케일순</option>
-            <option value="title" ${state.sortBy === 'title' ? 'selected' : ''}>이름순</option>
-          </select>
-          <div class="segmented desktop-only" role="group" aria-label="그리드 밀도">
-            <button type="button" class="seg-btn" data-grid-cols="3" aria-pressed="${state.gridCols === 3}">3열</button>
-            <button type="button" class="seg-btn" data-grid-cols="2" aria-pressed="${state.gridCols === 2}">2열</button>
+    <div class="light-table">
+      <aside class="table-rail" aria-label="방향 지도와 필터">
+        ${renderDirectionMap(filtered)}
+
+        <section class="rail-section" aria-labelledby="arrange-title">
+          <h2 class="rail-heading" id="arrange-title">테이블 배치</h2>
+          <div class="segmented arrange-seg" role="group" aria-labelledby="arrange-title">
+            ${(Object.keys(GROUP_BY_LABELS) as GroupBy[])
+              .map(
+                (g) =>
+                  `<button type="button" class="seg-btn" data-group-by="${g}" aria-pressed="${state.groupBy === g}">${GROUP_BY_LABELS[g]}</button>`
+              )
+              .join('')}
           </div>
-        </div>
-      </div>
+        </section>
 
-      <div class="scale-guide-bar">
-        <span class="scale-guide-text">${escapeHtml(SCALE_HINTS[state.activeScale])}</span>
-        <span class="result-summary">표시 <strong>${filtered.length}</strong> / ${entries.length}</span>
-      </div>
+        <section class="rail-section" aria-labelledby="filter-title">
+          <h2 class="rail-heading" id="filter-title">거르기</h2>
+          <div class="rail-filter-row">
+            <button
+              type="button"
+              class="icon-btn"
+              id="toggle-only-pinned"
+              aria-pressed="${state.onlyPinned}"
+            >후보만 (${state.pinnedSlugs.length})</button>
+            <button
+              type="button"
+              class="tag-toggle"
+              id="toggle-tags"
+              aria-expanded="${state.tagsOpen}"
+              aria-controls="tag-row"
+            >
+              태그 필터${state.activeTags.size > 0 ? ` <strong>${state.activeTags.size}</strong>` : ''}
+              <span class="tag-toggle-caret" aria-hidden="true">${state.tagsOpen ? '▴' : '▾'}</span>
+            </button>
+          </div>
+          ${
+            !state.tagsOpen && state.activeTags.size > 0
+              ? `<div class="tag-row tag-row-inline" role="group" aria-label="선택된 태그">${activeTagsHtml}</div>`
+              : ''
+          }
+          <div class="tag-row" id="tag-row" role="group" aria-label="태그 필터" ${state.tagsOpen ? '' : 'hidden'}>${tagsHtml}</div>
+          <p class="result-summary" aria-live="polite">
+            <span>표시 <strong>${filtered.length}</strong> / ${entries.length}</span>
+            ${hasFilters ? '<button type="button" class="tag-clear" id="clear-filters">필터 초기화</button>' : ''}
+          </p>
+        </section>
+      </aside>
 
-      <div class="tag-row" role="group" aria-label="태그 필터">
-        ${tagsHtml}
-        ${hasFilters ? `<button type="button" class="tag-clear" id="clear-filters">필터 초기화</button>` : ''}
-      </div>
-    </section>
+      <main class="album-main" aria-label="라이트 테이블">
+        ${mainContentHtml}
+      </main>
 
-    <main class="album-main">
-      ${mainContentHtml}
-    </main>
-
-    ${shortlistTrayHtml}
+      ${renderShortlist()}
+    </div>
   `;
 }
 
@@ -762,6 +1012,142 @@ function renderLiveStage(entry: ShowcaseEntry): string {
   `;
 }
 
+const EASE_OUT = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+
+function findCard(slug: string): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`.album-main .entry-card[data-slug="${CSS.escape(slug)}"]`);
+}
+
+function cardPreview(slug: string): HTMLElement | null {
+  return findCard(slug)?.querySelector<HTMLElement>('.entry-preview-wrap') ?? null;
+}
+
+type ViewTransitionStarter = (update: () => void) => { finished: Promise<void> };
+
+/** Runs a DOM update inside a View Transition when supported and motion is allowed. */
+function withViewTransition(update: () => void, before?: () => void): Promise<void> {
+  const start = (document as Document & { startViewTransition?: ViewTransitionStarter }).startViewTransition;
+  if (prefersReducedMotion || typeof start !== 'function') {
+    update();
+    return Promise.resolve();
+  }
+  before?.();
+  return start.call(document, update).finished.catch(() => undefined);
+}
+
+function captureCardRects(): Map<string, DOMRect> {
+  const rects = new Map<string, DOMRect>();
+  document.querySelectorAll<HTMLElement>('.album-main .entry-card[data-slug]').forEach((card) => {
+    if (card.dataset.slug) rects.set(card.dataset.slug, card.getBoundingClientRect());
+  });
+  return rects;
+}
+
+/** Reflow: each entry glides from its previous place to the new one (FLIP); new arrivals fade in. */
+function playReflow(first: Map<string, DOMRect>) {
+  if (prefersReducedMotion) return;
+  document.querySelectorAll<HTMLElement>('.album-main .entry-card[data-slug]').forEach((card) => {
+    const prev = first.get(card.dataset.slug ?? '');
+    if (!prev) {
+      card.animate([{ opacity: 0, transform: 'scale(0.96)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'ease-out' });
+      return;
+    }
+    const last = card.getBoundingClientRect();
+    const dx = prev.left - last.left;
+    const dy = prev.top - last.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    card.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 420, easing: EASE_OUT });
+  });
+  document.querySelectorAll<HTMLElement>('.album-main .group-head, .album-main .index-card').forEach((el) => {
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
+  });
+}
+
+function renderWithReflow(focusSelector?: string) {
+  const first = captureCardRects();
+  render();
+  if (focusSelector) document.querySelector<HTMLElement>(focusSelector)?.focus({ preventScroll: true });
+  playReflow(first);
+}
+
+/** First visit: chapters land in order (theme → section → product), entries staggered inside. */
+function playLanding() {
+  if (prefersReducedMotion) return;
+  document.querySelectorAll<HTMLElement>('.album-main .album-group').forEach((group, gi) => {
+    group.querySelector('.group-head')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: gi * 120, fill: 'backwards' });
+    group.querySelectorAll<HTMLElement>('.entry-card, .index-card').forEach((el, i) => {
+      el.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], {
+        duration: 360,
+        delay: gi * 120 + i * 40,
+        easing: EASE_OUT,
+        fill: 'backwards',
+      });
+    });
+  });
+}
+
+/** Pin: a token-colored miniature flies from the entry into its shortlist slot. */
+function flyToShortlist(slug: string, from: DOMRect | undefined) {
+  if (prefersReducedMotion || !from || from.width === 0) return;
+  const entry = entries.find((e) => e.slug === slug);
+  const slot = document.querySelector<HTMLElement>(`.shortlist [data-slot="${state.pinnedSlugs.indexOf(slug)}"]`);
+  if (!entry || !slot) return;
+  const to = slot.getBoundingClientRect();
+  if (to.width === 0 || to.height === 0) return;
+
+  const fly = document.createElement('div');
+  fly.className = 'pin-fly';
+  Object.assign(fly.style, {
+    left: `${from.left}px`,
+    top: `${from.top}px`,
+    width: `${from.width}px`,
+    height: `${from.height}px`,
+    background: spineGradient(entry, '90deg'),
+  });
+  document.body.appendChild(fly);
+  slot.style.opacity = '0';
+  const sx = to.width / from.width;
+  const sy = to.height / from.height;
+  const dx = to.left - from.left;
+  const dy = to.top - from.top;
+  const cleanup = () => {
+    fly.remove();
+    slot.style.opacity = '';
+  };
+  fly
+    .animate(
+      [
+        { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+        { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 48}px) scale(${(1 + sx) / 2}, ${(1 + sy) / 2})`, opacity: 0.9, offset: 0.5 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0.6 },
+      ],
+      { duration: 520, easing: 'cubic-bezier(0.65, 0, 0.35, 1)' }
+    )
+    .finished.then(cleanup, cleanup);
+}
+
+/** Loupe: pointer or focus on an entry plays only that entry; leaving stops it again. */
+let loupeSlug: string | null = null;
+
+function setLoupe(slug: string) {
+  if (state.playingCardSlug === slug) return;
+  state.playingCardSlug = slug;
+  loupeSlug = slug;
+  syncAllCardMotionUI();
+}
+
+function clearLoupe(slug: string) {
+  if (loupeSlug !== slug || state.playingCardSlug !== slug) return;
+  state.playingCardSlug = null;
+  loupeSlug = null;
+  syncAllCardMotionUI();
+}
+
+function syncHeaderHeight() {
+  const header = document.querySelector<HTMLElement>('.shell-header');
+  if (header) document.documentElement.style.setProperty('--header-h', `${header.offsetHeight}px`);
+}
+
 function render() {
   document.documentElement.dataset.shellTheme = state.shellTheme;
   const app = document.getElementById('app');
@@ -776,6 +1162,7 @@ function render() {
 
   bindEvents(selected);
   attachPreviewScaling();
+  syncHeaderHeight();
 }
 
 function bindEvents(selected: ShowcaseEntry | null) {
@@ -792,12 +1179,53 @@ function bindEvents(selected: ShowcaseEntry | null) {
   document.getElementById('toggle-shell-theme')?.addEventListener('click', () => {
     state.shellTheme = state.shellTheme === 'dark' ? 'light' : 'dark';
     render();
+    document.getElementById('toggle-shell-theme')?.focus();
   });
 
-  document.querySelectorAll<HTMLButtonElement>('.scale-tab').forEach((btn) => {
+  // Direction map: columns filter by scale, rows by series, cells by both (pressing again clears)
+  document.querySelectorAll<HTMLButtonElement>('.direction-map button').forEach((btn) => {
     btn.addEventListener('click', () => {
-      state.activeScale = (btn.dataset.scale as 'all' | EntryScale) || 'all';
-      render();
+      const scale = btn.dataset.mapScale as EntryScale | undefined;
+      const series = btn.dataset.mapSeries;
+      if (scale && series !== undefined) {
+        const same = state.activeScale === scale && state.activeSeries === series;
+        state.activeScale = same ? 'all' : scale;
+        state.activeSeries = same ? 'all' : series;
+      } else if (scale) {
+        state.activeScale = state.activeScale === scale ? 'all' : scale;
+      } else if (series !== undefined) {
+        state.activeSeries = state.activeSeries === series ? 'all' : series;
+      }
+      const scaleSel = scale ? `[data-map-scale="${scale}"]` : ':not([data-map-scale])';
+      const seriesSel = series !== undefined ? `[data-map-series="${CSS.escape(series)}"]` : ':not([data-map-series])';
+      renderWithReflow(`.direction-map button${scaleSel}${seriesSel}`);
+    });
+  });
+
+  // Hovering or focusing a map cell shows where those entries sit on the table
+  const mapTable = document.querySelector<HTMLElement>('.direction-map');
+  const dimFor = (cell: HTMLElement | null) => {
+    document.querySelectorAll<HTMLElement>('.album-main .entry-card').forEach((card) => {
+      const match = cell !== null && card.dataset.scale === cell.dataset.mapScale && card.dataset.series === cell.dataset.mapSeries;
+      card.classList.toggle('is-dim', cell !== null && !match);
+    });
+  };
+  const cellFrom = (target: EventTarget | null) =>
+    target instanceof Element ? target.closest<HTMLElement>('.map-cell[data-map-series]') : null;
+  mapTable?.addEventListener('pointerover', (e) => dimFor(cellFrom(e.target)));
+  mapTable?.addEventListener('pointerleave', () => dimFor(null));
+  mapTable?.addEventListener('focusin', (e) => dimFor(cellFrom(e.target)));
+  mapTable?.addEventListener('focusout', () => dimFor(null));
+
+  document.getElementById('map-panel')?.addEventListener('toggle', (e) => {
+    state.mapOpen = (e.currentTarget as HTMLDetailsElement).open;
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-group-by]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const value = btn.dataset.groupBy;
+      state.groupBy = value === 'series' || value === 'none' ? value : 'scale';
+      renderWithReflow(`[data-group-by="${state.groupBy}"]`);
     });
   });
 
@@ -807,25 +1235,36 @@ function bindEvents(selected: ShowcaseEntry | null) {
       const slug = btn.dataset.motionSlug;
       if (!slug) return;
       state.playingCardSlug = state.playingCardSlug === slug ? null : slug;
+      loupeSlug = null;
       syncAllCardMotionUI();
     });
   });
 
+  // Loupe needs a pointer or focus; under reduced motion only the explicit ▶ button plays
+  if (!prefersReducedMotion) {
+    document.querySelectorAll<HTMLElement>('.album-main .entry-card[data-slug]').forEach((card) => {
+      const slug = card.dataset.slug;
+      if (!slug || !card.querySelector('[data-motion-slug]')) return;
+      card.addEventListener('pointerenter', (e) => {
+        if (e.pointerType !== 'touch') setLoupe(slug);
+      });
+      card.addEventListener('pointerleave', () => clearLoupe(slug));
+      card.addEventListener('focusin', () => setLoupe(slug));
+      card.addEventListener('focusout', (e) => {
+        if (!card.contains(e.relatedTarget as Node | null)) clearLoupe(slug);
+      });
+    });
+  }
+
   document.getElementById('toggle-only-pinned')?.addEventListener('click', () => {
     state.onlyPinned = !state.onlyPinned;
-    render();
+    renderWithReflow('#toggle-only-pinned');
   });
 
-  document.getElementById('sort-select')?.addEventListener('change', (e) => {
-    state.sortBy = ((e.target as HTMLSelectElement).value as SortOption) || 'recent';
+  document.getElementById('toggle-tags')?.addEventListener('click', () => {
+    state.tagsOpen = !state.tagsOpen;
     render();
-  });
-
-  document.querySelectorAll<HTMLButtonElement>('[data-grid-cols]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.gridCols = Number(btn.dataset.gridCols) === 2 ? 2 : 3;
-      render();
-    });
+    document.getElementById('toggle-tags')?.focus();
   });
 
   document.querySelectorAll<HTMLButtonElement>('.tag-pill').forEach((btn) => {
@@ -834,7 +1273,7 @@ function bindEvents(selected: ShowcaseEntry | null) {
       if (!tag) return;
       if (state.activeTags.has(tag)) state.activeTags.delete(tag);
       else state.activeTags.add(tag);
-      render();
+      renderWithReflow(`#tag-row .tag-pill[data-tag="${CSS.escape(tag)}"]`);
     });
   });
 
@@ -842,8 +1281,9 @@ function bindEvents(selected: ShowcaseEntry | null) {
     state.activeTags.clear();
     state.searchQuery = '';
     state.activeScale = 'all';
+    state.activeSeries = 'all';
     state.onlyPinned = false;
-    render();
+    renderWithReflow('#search-input');
   };
   document.getElementById('clear-filters')?.addEventListener('click', resetFilters);
   document.getElementById('empty-reset-filters')?.addEventListener('click', resetFilters);
@@ -856,22 +1296,16 @@ function bindEvents(selected: ShowcaseEntry | null) {
     });
   });
 
-  document.querySelectorAll<HTMLElement>('[data-open-slug]').forEach((card) => {
-    const slug = card.dataset.openSlug;
+  document.querySelectorAll<HTMLButtonElement>('[data-open-slug]').forEach((btn) => {
+    const slug = btn.dataset.openSlug;
     if (!slug) return;
-    card.addEventListener('click', () => openLiveStage(slug));
-    card.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Enter' || ev.key === ' ') {
-        ev.preventDefault();
-        openLiveStage(slug);
-      }
+    btn.addEventListener('click', () => {
+      const origin = btn.closest('.album-main') ? btn.closest('.entry-card')?.querySelector<HTMLElement>('.entry-preview-wrap') : null;
+      openLiveStage(slug, origin ?? null);
     });
   });
 
-  document.getElementById('open-compare')?.addEventListener('click', () => {
-    if (!openCompareState(state)) return;
-    render();
-  });
+  document.getElementById('open-compare')?.addEventListener('click', openCompare);
 
   document.getElementById('clear-pins')?.addEventListener('click', () => {
     state.pinnedSlugs = [];
@@ -880,10 +1314,7 @@ function bindEvents(selected: ShowcaseEntry | null) {
     render();
   });
 
-  document.getElementById('close-compare')?.addEventListener('click', () => {
-    state.compareOpen = false;
-    render();
-  });
+  document.getElementById('close-compare')?.addEventListener('click', closeCompare);
 
   document.querySelectorAll<HTMLButtonElement>('[data-copy-prompt-slug]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -984,8 +1415,7 @@ window.addEventListener('keydown', (e) => {
 
   if (e.key === 'Escape') {
     if (state.compareOpen) {
-      state.compareOpen = false;
-      render();
+      closeCompare();
     } else if (state.selectedSlug) {
       closeLiveStage();
     }
@@ -1013,3 +1443,4 @@ window.addEventListener('hashchange', () => {
 });
 
 render();
+if (!state.selectedSlug) playLanding();

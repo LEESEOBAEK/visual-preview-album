@@ -2,6 +2,7 @@
   "title": "Obsidian Signal System",
   "subtitle": "고대비 다크 서피스, 1px 정밀 그리드, 모노스페이스 텔레메트리 중심의 개발자·프로 툴 테마",
   "scale": "theme",
+  "series": "Obsidian Signal",
   "tags": ["dark", "devtools", "precision", "monospace"],
   "defaultAppearance": "dark",
   "supportsThemeSync": true,

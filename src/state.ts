@@ -1,4 +1,4 @@
-import type { EntryScale, GridDensity, ShowcaseEntry, SortOption, ViewportPreset } from './types';
+import type { EntryScale, GroupBy, ShowcaseEntry, ViewportPreset } from './types';
 
 export const MAX_PINS = 3;
 
@@ -11,11 +11,15 @@ export const SCALE_RANK: Record<EntryScale, number> = {
 export interface AppState {
   shellTheme: 'light' | 'dark';
   activeScale: 'all' | EntryScale;
+  /** 계열 filter set from the direction map; 'all' shows every series. */
+  activeSeries: string;
   activeTags: Set<string>;
   searchQuery: string;
-  sortBy: SortOption;
+  groupBy: GroupBy;
+  tagsOpen: boolean;
   onlyPinned: boolean;
-  gridCols: GridDensity;
+  /** Direction map disclosure (collapsed by default on mobile). */
+  mapOpen: boolean;
   pinnedSlugs: string[];
   selectedSlug: string | null;
   compareOpen: boolean;
@@ -128,30 +132,149 @@ export function togglePinState(
   return 'added';
 }
 
-export function filterAndSortEntries(entries: ShowcaseEntry[], state: AppState): ShowcaseEntry[] {
+export function filterEntries(entries: ShowcaseEntry[], state: AppState): ShowcaseEntry[] {
   const q = state.searchQuery.trim().toLowerCase();
-  return entries
-    .filter((entry) => {
-      if (state.activeScale !== 'all' && entry.scale !== state.activeScale) return false;
-      if (state.onlyPinned && !state.pinnedSlugs.includes(entry.slug)) return false;
-      if (state.activeTags.size > 0) {
-        for (const tag of state.activeTags) {
-          if (!entry.tags.includes(tag)) return false;
-        }
+  return entries.filter((entry) => {
+    if (state.activeScale !== 'all' && entry.scale !== state.activeScale) return false;
+    if (state.activeSeries !== 'all' && entry.series.trim() !== state.activeSeries) return false;
+    if (state.onlyPinned && !state.pinnedSlugs.includes(entry.slug)) return false;
+    if (state.activeTags.size > 0) {
+      for (const tag of state.activeTags) {
+        if (!entry.tags.includes(tag)) return false;
       }
-      if (q) {
-        const hay = `${entry.title} ${entry.subtitle} ${entry.tags.join(' ')} ${entry.slug}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
+    }
+    if (q) {
+      const hay = `${entry.title} ${entry.subtitle} ${entry.series} ${entry.tags.join(' ')} ${entry.slug}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+/** Consecutive entries of one series inside an album group. */
+export interface SeriesRun {
+  series: string;
+  entries: ShowcaseEntry[];
+}
+
+export interface EntryGroup {
+  key: string;
+  kind: GroupBy;
+  scale?: EntryScale;
+  series?: string;
+  count: number;
+  /** Series clusters in display order; the album renders them as one continuous grid. */
+  runs: SeriesRun[];
+  /** Series view only: the trailing chapter that gathers every single-entry series. */
+  mergedSingles?: boolean;
+}
+
+export const SINGLES_GROUP_KEY = 'series:*singles';
+
+const byTitle = (a: ShowcaseEntry, b: ShowcaseEntry) => a.title.localeCompare(b.title);
+
+const byScaleThenTitle = (a: ShowcaseEntry, b: ShowcaseEntry) =>
+  SCALE_RANK[a.scale] - SCALE_RANK[b.scale] || byTitle(a, b);
+
+/** Bucket entries by series: larger series first, then by name; unassigned ('') always last. */
+function bucketBySeries(entries: ShowcaseEntry[]): SeriesRun[] {
+  const map = new Map<string, ShowcaseEntry[]>();
+  for (const entry of entries) {
+    const key = entry.series.trim();
+    const list = map.get(key);
+    if (list) list.push(entry);
+    else map.set(key, [entry]);
+  }
+  return Array.from(map, ([series, list]) => ({ series, entries: list })).sort((a, b) => {
+    if (!a.series !== !b.series) return a.series ? -1 : 1;
+    return b.entries.length - a.entries.length || a.series.localeCompare(b.series);
+  });
+}
+
+function makeGroup(key: string, kind: GroupBy, runs: SeriesRun[], extra: Partial<EntryGroup> = {}): EntryGroup {
+  return {
+    key,
+    kind,
+    count: runs.reduce((n, r) => n + r.entries.length, 0),
+    runs,
+    ...extra,
+  };
+}
+
+export function groupEntries(entries: ShowcaseEntry[], groupBy: GroupBy): EntryGroup[] {
+  if (groupBy === 'none') {
+    if (entries.length === 0) return [];
+    return [makeGroup('all', 'none', [{ series: '', entries: [...entries].sort(byTitle) }])];
+  }
+
+  if (groupBy === 'series') {
+    const buckets = bucketBySeries(entries);
+    const multi = buckets.filter((run) => run.entries.length > 1);
+    // Single-entry series share one chapter so the table does not stack one-tile chapters
+    const singles = buckets
+      .filter((run) => run.entries.length === 1)
+      .sort((a, b) => byScaleThenTitle(a.entries[0], b.entries[0]) || a.series.localeCompare(b.series));
+    const groups = multi.map((run) =>
+      makeGroup(`series:${run.series}`, 'series', [{ series: run.series, entries: [...run.entries].sort(byScaleThenTitle) }], {
+        series: run.series,
+      })
+    );
+    if (singles.length) groups.push(makeGroup(SINGLES_GROUP_KEY, 'series', singles, { mergedSingles: true }));
+    return groups;
+  }
+
+  return (Object.keys(SCALE_RANK) as EntryScale[])
+    .sort((a, b) => SCALE_RANK[a] - SCALE_RANK[b])
+    .map((scale) => {
+      const runs = bucketBySeries(entries.filter((e) => e.scale === scale)).map((run) => ({
+        series: run.series,
+        entries: [...run.entries].sort(byTitle),
+      }));
+      return makeGroup(`scale:${scale}`, 'scale', runs, { scale });
     })
-    .sort((a: ShowcaseEntry, b: ShowcaseEntry) => {
-      if (state.sortBy === 'title') return a.title.localeCompare(b.title);
-      if (state.sortBy === 'scale') {
-        const diff = SCALE_RANK[a.scale] - SCALE_RANK[b.scale];
-        return diff !== 0 ? diff : a.title.localeCompare(b.title);
-      }
-      const dateDiff = (b.updatedAt || '').localeCompare(a.updatedAt || '');
-      return dateDiff !== 0 ? dateDiff : a.title.localeCompare(b.title);
-    });
+    .filter((group) => group.count > 0);
+}
+
+export function flattenGroups(groups: EntryGroup[]): ShowcaseEntry[] {
+  return groups.flatMap((g) => g.runs.flatMap((r) => r.entries));
+}
+
+/** Filtered entries in album display order; also drives live stage prev/next. */
+export function getOrderedEntries(entries: ShowcaseEntry[], state: AppState): ShowcaseEntry[] {
+  return flattenGroups(groupEntries(filterEntries(entries, state), state.groupBy));
+}
+
+/** Color token values that identify an entry at a glance (album spine). */
+export function getSpineColors(entry: Pick<ShowcaseEntry, 'tokens'>, max = 5): string[] {
+  return entry.tokens.filter((t) => t.kind === 'color').slice(0, max).map((t) => t.value);
+}
+
+export interface DirectionMapCell {
+  scale: EntryScale;
+  entries: ShowcaseEntry[];
+}
+
+export interface DirectionMapRow {
+  series: string;
+  total: number;
+  cells: DirectionMapCell[];
+}
+
+export interface DirectionMap {
+  scales: EntryScale[];
+  rows: DirectionMapRow[];
+}
+
+/** Series × scale matrix for the rail: what the showcase holds, and where it is empty. */
+export function buildDirectionMap(entries: ShowcaseEntry[]): DirectionMap {
+  const scales = (Object.keys(SCALE_RANK) as EntryScale[]).sort((a, b) => SCALE_RANK[a] - SCALE_RANK[b]);
+  const rows = bucketBySeries(entries).map((run) => ({
+    series: run.series,
+    total: run.entries.length,
+    cells: scales.map((scale) => ({
+      scale,
+      entries: run.entries.filter((e) => e.scale === scale).sort(byTitle),
+    })),
+  }));
+  return { scales, rows };
 }

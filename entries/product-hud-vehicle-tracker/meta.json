@@ -2,6 +2,7 @@
   "title": "Vehicle Telemetry & Fleet Tracker",
   "subtitle": "차량 탑뷰 센서 스키매틱 · 주행 모드(ECO/SPORT/AUTO) · 실시간 속도·배터리·타이어압 진단이 연동되는 차량 관제 제품 시안",
   "scale": "product",
+  "series": "HUD",
   "tags": ["hud", "product", "vehicle", "telemetry", "automotive", "dark"],
   "defaultAppearance": "dark",
   "supportsThemeSync": true,

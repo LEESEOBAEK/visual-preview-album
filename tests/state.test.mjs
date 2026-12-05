@@ -2,10 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   MAX_PINS,
+  buildDirectionMap,
   buildIframeUrl,
   closeLiveStageState,
-  filterAndSortEntries,
+  filterEntries,
+  getOrderedEntries,
+  getSpineColors,
   getThemeSyncBadge,
+  groupEntries,
   handleCardVisibilityChange,
   openCompareState,
   openLiveStageState,
@@ -18,6 +22,7 @@ function makeEntry(overrides = {}) {
     title: 'Sample Entry',
     subtitle: 'Sample subtitle',
     scale: 'theme',
+    series: 'HUD',
     tags: ['hud', 'dark'],
     defaultAppearance: 'dark',
     viewportWidth: 1280,
@@ -38,9 +43,10 @@ function makeState(overrides = {}) {
     activeScale: 'all',
     activeTags: new Set(),
     searchQuery: '',
-    sortBy: 'recent',
+    groupBy: 'scale',
+    activeSeries: 'all',
     onlyPinned: false,
-    gridCols: 3,
+    mapOpen: true,
     pinnedSlugs: [],
     selectedSlug: null,
     compareOpen: false,
@@ -145,23 +151,154 @@ test('togglePinState enforces MAX_PINS and closes compare overlay when pins drop
   assert.equal(state.compareOpen, false);
 });
 
-test('filterAndSortEntries filters by scale, tags, query, and sorts by scale then title', () => {
+test('filterEntries filters by scale, tags, query, and pinned-only', () => {
   const entries = [
     makeEntry({ slug: 'p1', title: 'Zeta Product', scale: 'product', tags: ['hud'] }),
     makeEntry({ slug: 't1', title: 'Alpha Theme', scale: 'theme', tags: ['hud', 'light'] }),
     makeEntry({ slug: 's1', title: 'Beta Section', scale: 'section', tags: ['hud'] }),
   ];
 
-  const state = makeState({ sortBy: 'scale', activeTags: new Set(['hud']) });
-  const sorted = filterAndSortEntries(entries, state);
-  assert.deepEqual(
-    sorted.map((e) => e.slug),
-    ['t1', 's1', 'p1']
-  );
+  const state = makeState({ activeTags: new Set(['hud']) });
+  assert.deepEqual(filterEntries(entries, state).map((e) => e.slug), ['p1', 't1', 's1']);
 
   state.searchQuery = 'beta';
+  assert.deepEqual(filterEntries(entries, state).map((e) => e.slug), ['s1']);
+
+  state.searchQuery = '';
+  state.activeScale = 'product';
+  assert.deepEqual(filterEntries(entries, state).map((e) => e.slug), ['p1']);
+
+  state.activeScale = 'all';
+  state.onlyPinned = true;
+  state.pinnedSlugs = ['t1'];
+  assert.deepEqual(filterEntries(entries, state).map((e) => e.slug), ['t1']);
+});
+
+test('filterEntries matches the series name in search', () => {
+  const entries = [
+    makeEntry({ slug: 'a', title: 'Alpha', series: 'Editorial Paper', tags: ['warm'] }),
+    makeEntry({ slug: 'b', title: 'Beta', series: 'HUD', tags: ['dark'] }),
+  ];
+  const state = makeState({ searchQuery: 'editorial' });
+  assert.deepEqual(filterEntries(entries, state).map((e) => e.slug), ['a']);
+});
+
+const albumFixture = () => [
+  makeEntry({ slug: 'p-hud-b', title: 'Beta Console', scale: 'product', series: 'HUD' }),
+  makeEntry({ slug: 'p-studio', title: 'Alpha Studio', scale: 'product', series: 'Looma Studio' }),
+  makeEntry({ slug: 'p-hud-a', title: 'Alpha Console', scale: 'product', series: 'HUD' }),
+  makeEntry({ slug: 's-kin', title: 'Kinetic Hero', scale: 'section', series: 'Kinetic' }),
+  makeEntry({ slug: 's-hud', title: 'HUD Pack', scale: 'section', series: 'HUD' }),
+  makeEntry({ slug: 't-obs', title: 'Obsidian', scale: 'theme', series: 'Obsidian Signal' }),
+  makeEntry({ slug: 't-edi', title: 'Editorial', scale: 'theme', series: 'Editorial Paper' }),
+];
+
+test('groupEntries by scale orders theme → section → product and clusters series inside', () => {
+  const groups = groupEntries(albumFixture(), 'scale');
+  assert.deepEqual(groups.map((g) => g.key), ['scale:theme', 'scale:section', 'scale:product']);
+  assert.deepEqual(groups.map((g) => g.count), [2, 2, 3]);
+
+  const product = groups[2];
+  assert.equal(product.scale, 'product');
+  // Larger series first, then alphabetical; titles sorted inside a series
   assert.deepEqual(
-    filterAndSortEntries(entries, state).map((e) => e.slug),
-    ['s1']
+    product.runs.map((r) => [r.series, r.entries.map((e) => e.slug)]),
+    [
+      ['HUD', ['p-hud-a', 'p-hud-b']],
+      ['Looma Studio', ['p-studio']],
+    ]
   );
+});
+
+test('groupEntries by series gives each multi-entry series a chapter and gathers single-entry series last', () => {
+  const groups = groupEntries(albumFixture(), 'series');
+  assert.deepEqual(groups.map((g) => g.key), ['series:HUD', 'series:*singles']);
+  assert.equal(groups[0].series, 'HUD');
+  assert.deepEqual(groups[0].runs[0].entries.map((e) => e.slug), ['s-hud', 'p-hud-a', 'p-hud-b']);
+
+  const singles = groups[1];
+  assert.equal(singles.mergedSingles, true);
+  assert.equal(singles.count, 4);
+  // one run per series, ordered by scale (theme → section → product) then series name
+  assert.deepEqual(
+    singles.runs.map((r) => [r.series, r.entries.map((e) => e.slug)]),
+    [
+      ['Editorial Paper', ['t-edi']],
+      ['Obsidian Signal', ['t-obs']],
+      ['Kinetic', ['s-kin']],
+      ['Looma Studio', ['p-studio']],
+    ]
+  );
+});
+
+test('groupEntries by series keeps a lone series as its own chapter when nothing else is single', () => {
+  const groups = groupEntries([makeEntry({ slug: 'a', series: 'Solo' })], 'series');
+  assert.deepEqual(groups.map((g) => g.key), ['series:*singles']);
+  assert.equal(groups[0].count, 1);
+});
+
+test('groupEntries with none returns a single title-sorted group', () => {
+  const groups = groupEntries(albumFixture(), 'none');
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].key, 'all');
+  assert.deepEqual(
+    groups[0].runs[0].entries.map((e) => e.title),
+    ['Alpha Console', 'Alpha Studio', 'Beta Console', 'Editorial', 'HUD Pack', 'Kinetic Hero', 'Obsidian']
+  );
+});
+
+test('groupEntries omits empty groups and treats a missing series as its own trailing run', () => {
+  const entries = [
+    makeEntry({ slug: 'p1', title: 'P1', scale: 'product', series: '' }),
+    makeEntry({ slug: 'p2', title: 'P2', scale: 'product', series: 'HUD' }),
+  ];
+  const groups = groupEntries(entries, 'scale');
+  assert.deepEqual(groups.map((g) => g.key), ['scale:product']);
+  assert.deepEqual(groups[0].runs.map((r) => r.series), ['HUD', '']);
+});
+
+test('getOrderedEntries flattens filtered groups so live stage navigation follows the album order', () => {
+  const state = makeState({ groupBy: 'scale' });
+  assert.deepEqual(
+    getOrderedEntries(albumFixture(), state).map((e) => e.slug),
+    ['t-edi', 't-obs', 's-hud', 's-kin', 'p-hud-a', 'p-hud-b', 'p-studio']
+  );
+  state.activeScale = 'section';
+  assert.deepEqual(getOrderedEntries(albumFixture(), state).map((e) => e.slug), ['s-hud', 's-kin']);
+});
+
+test('getSpineColors returns color token values in order, capped', () => {
+  const entry = makeEntry({
+    tokens: [
+      { name: '--bg', value: '#000', kind: 'color' },
+      { name: '--font', value: 'serif', kind: 'font' },
+      { name: '--a', value: '#111', kind: 'color' },
+      { name: '--b', value: 'rgba(1,2,3,0.5)', kind: 'color' },
+      { name: '--w', value: '10px', kind: 'metric' },
+    ],
+  });
+  assert.deepEqual(getSpineColors(entry), ['#000', '#111', 'rgba(1,2,3,0.5)']);
+  assert.deepEqual(getSpineColors(entry, 2), ['#000', '#111']);
+  assert.deepEqual(getSpineColors(makeEntry({ tokens: [] })), []);
+});
+
+test('filterEntries narrows to one series when activeSeries is set', () => {
+  const state = makeState({ activeSeries: 'HUD' });
+  assert.deepEqual(filterEntries(albumFixture(), state).map((e) => e.slug).sort(), ['p-hud-a', 'p-hud-b', 's-hud']);
+  state.activeScale = 'product';
+  assert.deepEqual(filterEntries(albumFixture(), state).map((e) => e.slug).sort(), ['p-hud-a', 'p-hud-b']);
+});
+
+test('buildDirectionMap lays every series × scale cell out in album order, including empty cells', () => {
+  const map = buildDirectionMap(albumFixture());
+  assert.deepEqual(map.scales, ['theme', 'section', 'product']);
+  assert.deepEqual(map.rows.map((r) => r.series), ['HUD', 'Editorial Paper', 'Kinetic', 'Looma Studio', 'Obsidian Signal']);
+  const hud = map.rows[0];
+  assert.deepEqual(hud.cells.map((c) => [c.scale, c.entries.map((e) => e.slug)]), [
+    ['theme', []],
+    ['section', ['s-hud']],
+    ['product', ['p-hud-a', 'p-hud-b']],
+  ]);
+  assert.equal(map.rows[0].total, 3);
+  assert.deepEqual(buildDirectionMap([]).rows, []);
 });

@@ -2,6 +2,7 @@
   "title": "HUD Loaders & Warnings Pack",
   "subtitle": "Idle → Scanning → Processing → Warning → Locked 5단계 상태 머신에 연동되는 HUD 로더·경고 시그널 섹션",
   "scale": "section",
+  "series": "HUD",
   "tags": ["hud", "loaders", "warnings", "states", "motion", "dark"],
   "defaultAppearance": "dark",
   "supportsThemeSync": true,

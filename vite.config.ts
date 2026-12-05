@@ -54,6 +54,7 @@ function scanEntries(rootDir: string) {
         scale: meta.scale === 'theme' || meta.scale === 'section' || meta.scale === 'product'
           ? meta.scale
           : 'theme',
+        series: typeof meta.series === 'string' ? meta.series.trim() : '',
         tags: Array.isArray(meta.tags) ? meta.tags.map(String) : [],
         sourceType: externalUrl ? 'external' : 'local',
         previewUrl: externalUrl || (hasLocalIndex ? `./entries/${slug}/index.html` : ''),

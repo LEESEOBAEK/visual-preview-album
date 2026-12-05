@@ -12,6 +12,8 @@ const VALID_APPEARANCES = new Set(['light', 'dark']);
 const VALID_TOKEN_KINDS = new Set(['color', 'font', 'metric']);
 
 const errors = [];
+/** series name (lower-cased) → first spelling seen, to catch case/spacing drift that would split one 계열 into two groups */
+const seriesSpellings = new Map();
 
 function fail(slug, message) {
   errors.push(`[${slug}] ${message}`);
@@ -58,6 +60,17 @@ for (const slug of dirs) {
   }
   if (!VALID_SCALES.has(meta.scale)) {
     fail(slug, `meta.json: "scale" must be one of theme|section|product (got ${JSON.stringify(meta.scale)})`);
+  }
+  if (typeof meta.series !== 'string' || !meta.series.trim()) {
+    fail(slug, 'meta.json: "series" must be a non-empty string naming the entry 계열 (e.g. "HUD")');
+  } else {
+    const seriesKey = meta.series.trim().toLowerCase();
+    const seen = seriesSpellings.get(seriesKey);
+    if (seen === undefined) {
+      seriesSpellings.set(seriesKey, meta.series.trim());
+    } else if (seen !== meta.series.trim()) {
+      fail(slug, `meta.json: "series" ${JSON.stringify(meta.series)} must match existing spelling ${JSON.stringify(seen)}`);
+    }
   }
   if (!Array.isArray(meta.tags) || meta.tags.length === 0 || meta.tags.some((t) => typeof t !== 'string' || !t.trim())) {
     fail(slug, 'meta.json: "tags" must be a non-empty array of non-empty strings');
@@ -155,7 +168,7 @@ const shellMainPath = path.join(showcaseRoot, 'src', 'main.ts');
 if (fs.existsSync(shellMainPath)) {
   const shellMain = fs.readFileSync(shellMainPath, 'utf-8');
   // Avoid terms from showcase/GLOSSARY.md that must not appear in user-facing Korean UI copy
-  const bannedUiTerms = ['갤러리 앱', '포트폴리오 사이트', '이 카드만', '상세 페이지', '모달 뷰', '샌드박스 창'];
+  const bannedUiTerms = ['테마 계열', '카테고리', '갤러리 앱', '포트폴리오 사이트', '이 카드만', '상세 페이지', '모달 뷰', '샌드박스 창'];
   for (const term of bannedUiTerms) {
     if (shellMain.includes(term)) {
       fail('src/main.ts', `UI copy uses GLOSSARY.md avoided term "${term}"`);

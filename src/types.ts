@@ -11,6 +11,8 @@ export interface ShowcaseEntry {
   title: string;
   subtitle: string;
   scale: EntryScale;
+  /** 계열(Series): entries sharing one visual language, e.g. "HUD". Empty when unassigned. */
+  series: string;
   tags: string[];
   sourceType: 'local' | 'external';
   previewUrl: string;
@@ -27,5 +29,4 @@ export interface ShowcaseEntry {
 }
 
 export type ViewportPreset = 'desktop' | 'tablet' | 'mobile';
-export type SortOption = 'recent' | 'scale' | 'title';
-export type GridDensity = 2 | 3;
+export type GroupBy = 'scale' | 'series' | 'none';

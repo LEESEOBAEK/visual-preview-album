@@ -2,6 +2,7 @@
   "title": "Kinetic Hero & Feature Bento",
   "subtitle": "탭 전환에 따라 우측 프리뷰 스테이지가 즉시 반응하는 인터랙티브 랜딩 히어로·벤토 섹션 시안",
   "scale": "section",
+  "series": "Kinetic Landing",
   "tags": ["landing", "hero", "bento", "interactive"],
   "defaultAppearance": "light",
   "supportsThemeSync": true,

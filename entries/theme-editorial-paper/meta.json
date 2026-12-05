@@ -2,6 +2,7 @@
   "title": "Editorial Paper System",
   "subtitle": "따뜻한 지면 질감, 세리프 헤드라인, 1px 잉크 구분선 중심의 아카이브·매거진형 디자인 테마",
   "scale": "theme",
+  "series": "Editorial Paper",
   "tags": ["editorial", "minimal", "warm", "typography"],
   "defaultAppearance": "light",
   "supportsThemeSync": true,
