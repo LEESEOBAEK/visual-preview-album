@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   MAX_PINS,
+  ORDERED_SCALES,
   buildDirectionMap,
   buildIframeUrl,
+  clearLoupeState,
   closeLiveStageState,
   filterEntries,
   getOrderedEntries,
@@ -13,6 +15,9 @@ import {
   handleCardVisibilityChange,
   openCompareState,
   openLiveStageState,
+  setLoupeState,
+  toggleCardMotionState,
+  toggleDirectionMapFilter,
   togglePinState,
 } from '../src/state.ts';
 
@@ -54,6 +59,7 @@ function makeState(overrides = {}) {
     stageAppearance: 'light',
     specOpen: true,
     playingCardSlug: null,
+    loupeSlug: null,
     stageMotion: true,
     ...overrides,
   };
@@ -301,4 +307,63 @@ test('buildDirectionMap lays every series × scale cell out in album order, incl
   ]);
   assert.equal(map.rows[0].total, 3);
   assert.deepEqual(buildDirectionMap([]).rows, []);
+  assert.deepEqual(ORDERED_SCALES, ['theme', 'section', 'product']);
+});
+
+test('toggleDirectionMapFilter toggles scale column, series row, and cell filters', () => {
+  const state = makeState();
+  toggleDirectionMapFilter(state, { scale: 'product' });
+  assert.equal(state.activeScale, 'product');
+  assert.equal(state.activeSeries, 'all');
+
+  toggleDirectionMapFilter(state, { scale: 'product' });
+  assert.equal(state.activeScale, 'all');
+
+  toggleDirectionMapFilter(state, { series: 'HUD' });
+  assert.equal(state.activeSeries, 'HUD');
+  toggleDirectionMapFilter(state, { series: 'HUD' });
+  assert.equal(state.activeSeries, 'all');
+
+  toggleDirectionMapFilter(state, { scale: 'section', series: 'HUD' });
+  assert.equal(state.activeScale, 'section');
+  assert.equal(state.activeSeries, 'HUD');
+
+  toggleDirectionMapFilter(state, { scale: 'section', series: 'HUD' });
+  assert.equal(state.activeScale, 'all');
+  assert.equal(state.activeSeries, 'all');
+});
+
+test('loupe state enforces single-card playback and clears on stage, compare, visibility, or explicit toggle', () => {
+  const entry = makeEntry({ slug: 'hud-radar' });
+  const state = makeState({ pinnedSlugs: ['hud-radar', 'other'] });
+
+  assert.equal(setLoupeState(state, 'hud-radar'), true);
+  assert.equal(state.playingCardSlug, 'hud-radar');
+  assert.equal(state.loupeSlug, 'hud-radar');
+  assert.equal(setLoupeState(state, 'hud-radar'), false);
+
+  assert.equal(clearLoupeState(state, 'other'), false);
+  assert.equal(clearLoupeState(state, 'hud-radar'), true);
+  assert.equal(state.playingCardSlug, null);
+  assert.equal(state.loupeSlug, null);
+
+  setLoupeState(state, 'hud-radar');
+  toggleCardMotionState(state, 'hud-radar');
+  assert.equal(state.playingCardSlug, null);
+  assert.equal(state.loupeSlug, null);
+
+  setLoupeState(state, 'hud-radar');
+  assert.equal(openCompareState(state), true);
+  assert.equal(state.playingCardSlug, null);
+  assert.equal(state.loupeSlug, null);
+
+  setLoupeState(state, 'hud-radar');
+  handleCardVisibilityChange(state, 'hud-radar', false);
+  assert.equal(state.playingCardSlug, null);
+  assert.equal(state.loupeSlug, null);
+
+  setLoupeState(state, 'hud-radar');
+  openLiveStageState(state, [entry], 'hud-radar', { prefersReducedMotion: false, isMobile: false });
+  assert.equal(state.playingCardSlug, null);
+  assert.equal(state.loupeSlug, null);
 });

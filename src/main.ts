@@ -2,8 +2,10 @@ import { entries } from 'virtual:entries-manifest';
 import type { EntryScale, EntryToken, GroupBy, ShowcaseEntry, ViewportPreset } from './types';
 import {
   MAX_PINS,
+  ORDERED_SCALES,
   buildDirectionMap,
   buildIframeUrl,
+  clearLoupeState,
   closeLiveStageState,
   getOrderedEntries,
   getSpineColors,
@@ -12,6 +14,9 @@ import {
   handleCardVisibilityChange,
   openCompareState,
   openLiveStageState,
+  setLoupeState,
+  toggleCardMotionState,
+  toggleDirectionMapFilter,
   togglePinState,
   type AppState,
   type EntryGroup,
@@ -31,12 +36,6 @@ const SCALE_HINTS: Record<EntryScale, string> = {
   product: '사이드바 · 메인 보드 · 인스펙터까지 앱 전체 골격과 작업 흐름',
 };
 
-const SCALE_ORDINALS: Record<EntryScale, string> = {
-  theme: '01',
-  section: '02',
-  product: '03',
-};
-
 const GROUP_BY_LABELS: Record<GroupBy, string> = {
   scale: '스케일 순',
   series: '계열 순',
@@ -44,9 +43,10 @@ const GROUP_BY_LABELS: Record<GroupBy, string> = {
 };
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mobileMediaQuery = window.matchMedia('(max-width: 760px)');
 
 function isMobileViewport(): boolean {
-  return window.matchMedia('(max-width: 768px)').matches;
+  return mobileMediaQuery.matches;
 }
 
 function readHashSlug(): string | null {
@@ -81,10 +81,12 @@ const state: AppState = {
   stageAppearance: initialEntry ? initialEntry.defaultAppearance : 'light',
   specOpen: !isMobileViewport(),
   playingCardSlug: null,
+  loupeSlug: null,
   stageMotion: !prefersReducedMotion,
 };
 
 let toastTimer: number | undefined;
+let lastPointerType = '';
 const previewObservers: ResizeObserver[] = [];
 let previewVisibilityObserver: IntersectionObserver | null = null;
 const visiblePreviewSlugs = new Set<string>();
@@ -102,14 +104,16 @@ function syncAllCardMotionUI() {
     const slug = btn.dataset.motionSlug;
     if (!slug) return;
     const playing = isCardMotionPlaying(slug);
+    const title = btn.dataset.motionTitle || slug;
     btn.setAttribute('aria-pressed', String(playing));
+    btn.setAttribute('aria-label', `${title} 라이브 모션 ${playing ? '일시정지' : '재생'}`);
     btn.title = playing ? '모션 일시정지' : '이 엔트리만 재생';
     const icon = btn.querySelector('.motion-icon');
     if (icon) icon.textContent = playing ? '⏸' : '▶';
-    btn.closest('.entry-card')?.classList.toggle('is-live', playing);
 
-    const wrap = btn.closest<HTMLElement>('.entry-preview-wrap');
-    const iframe = wrap?.querySelector<HTMLIFrameElement>('.entry-preview-iframe') ?? null;
+    const card = btn.closest<HTMLElement>('.entry-card');
+    card?.classList.toggle('is-live', playing);
+    const iframe = card?.querySelector<HTMLIFrameElement>('.entry-preview-iframe') ?? null;
     syncIframeMotion(iframe, playing);
   });
 }
@@ -187,7 +191,6 @@ function openLiveStage(slug: string, animateFrom: HTMLElement | null = null) {
   if (!entries.some((e) => e.slug === slug)) return;
   const apply = () => {
     if (!openLiveStageState(state, entries, slug, { prefersReducedMotion, isMobile: isMobileViewport() })) return;
-    loupeSlug = null;
     setHashSlug(slug);
     render();
   };
@@ -429,6 +432,7 @@ function renderEntryCard(entry: ShowcaseEntry, meta: string): string {
               type="button"
               class="card-motion-btn"
               data-motion-slug="${escapeHtml(entry.slug)}"
+              data-motion-title="${escapeHtml(entry.title)}"
               aria-pressed="${playing}"
               aria-label="${escapeHtml(entry.title)} 라이브 모션 ${playing ? '일시정지' : '재생'}"
               title="${playing ? '모션 일시정지' : '이 엔트리만 재생'}"
@@ -459,7 +463,7 @@ function groupDescription(group: EntryGroup): string {
   if (group.mergedSingles) return group.runs.map((r) => r.series || '미지정').join(' · ');
   if (group.kind === 'series') {
     const entriesInGroup = group.runs.flatMap((r) => r.entries);
-    return (['theme', 'section', 'product'] as const)
+    return ORDERED_SCALES
       .map((scale) => [scale, entriesInGroup.filter((e) => e.scale === scale).length] as const)
       .filter(([, n]) => n > 0)
       .map(([scale, n]) => `${SCALE_LABELS[scale]} ${n}`)
@@ -489,7 +493,7 @@ function renderGroupHeader(group: EntryGroup, idx: number): string {
       </div>
       ${
         group.kind === 'scale' && group.scale
-          ? `<span class="group-zoom" aria-hidden="true">${(['theme', 'section', 'product'] as const)
+          ? `<span class="group-zoom" aria-hidden="true">${ORDERED_SCALES
               .map((scale) => `<i class="${scale === group.scale ? 'is-on' : ''}"></i>`)
               .join('')}</span>`
           : ''
@@ -1127,20 +1131,12 @@ function flyToShortlist(slug: string, from: DOMRect | undefined) {
 }
 
 /** Loupe: pointer or focus on an entry plays only that entry; leaving stops it again. */
-let loupeSlug: string | null = null;
-
 function setLoupe(slug: string) {
-  if (state.playingCardSlug === slug) return;
-  state.playingCardSlug = slug;
-  loupeSlug = slug;
-  syncAllCardMotionUI();
+  if (setLoupeState(state, slug)) syncAllCardMotionUI();
 }
 
 function clearLoupe(slug: string) {
-  if (loupeSlug !== slug || state.playingCardSlug !== slug) return;
-  state.playingCardSlug = null;
-  loupeSlug = null;
-  syncAllCardMotionUI();
+  if (clearLoupeState(state, slug)) syncAllCardMotionUI();
 }
 
 function syncHeaderHeight() {
@@ -1187,15 +1183,7 @@ function bindEvents(selected: ShowcaseEntry | null) {
     btn.addEventListener('click', () => {
       const scale = btn.dataset.mapScale as EntryScale | undefined;
       const series = btn.dataset.mapSeries;
-      if (scale && series !== undefined) {
-        const same = state.activeScale === scale && state.activeSeries === series;
-        state.activeScale = same ? 'all' : scale;
-        state.activeSeries = same ? 'all' : series;
-      } else if (scale) {
-        state.activeScale = state.activeScale === scale ? 'all' : scale;
-      } else if (series !== undefined) {
-        state.activeSeries = state.activeSeries === series ? 'all' : series;
-      }
+      toggleDirectionMapFilter(state, { scale, series });
       const scaleSel = scale ? `[data-map-scale="${scale}"]` : ':not([data-map-scale])';
       const seriesSel = series !== undefined ? `[data-map-series="${CSS.escape(series)}"]` : ':not([data-map-series])';
       renderWithReflow(`.direction-map button${scaleSel}${seriesSel}`);
@@ -1234,13 +1222,12 @@ function bindEvents(selected: ShowcaseEntry | null) {
       e.stopPropagation();
       const slug = btn.dataset.motionSlug;
       if (!slug) return;
-      state.playingCardSlug = state.playingCardSlug === slug ? null : slug;
-      loupeSlug = null;
+      toggleCardMotionState(state, slug);
       syncAllCardMotionUI();
     });
   });
 
-  // Loupe needs a pointer or focus; under reduced motion only the explicit ▶ button plays
+  // Loupe needs a pointer or keyboard focus; under touch or reduced motion only the explicit ▶ button plays
   if (!prefersReducedMotion) {
     document.querySelectorAll<HTMLElement>('.album-main .entry-card[data-slug]').forEach((card) => {
       const slug = card.dataset.slug;
@@ -1249,7 +1236,11 @@ function bindEvents(selected: ShowcaseEntry | null) {
         if (e.pointerType !== 'touch') setLoupe(slug);
       });
       card.addEventListener('pointerleave', () => clearLoupe(slug));
-      card.addEventListener('focusin', () => setLoupe(slug));
+      card.addEventListener('focusin', (e) => {
+        if (lastPointerType === 'touch') return;
+        if (e.target instanceof Element && e.target.closest('[data-motion-slug]')) return;
+        setLoupe(slug);
+      });
       card.addEventListener('focusout', (e) => {
         if (!card.contains(e.relatedTarget as Node | null)) clearLoupe(slug);
       });
@@ -1440,6 +1431,21 @@ window.addEventListener('hashchange', () => {
   } else {
     closeLiveStage();
   }
+});
+
+document.addEventListener(
+  'pointerdown',
+  (e) => {
+    lastPointerType = e.pointerType;
+  },
+  true
+);
+
+mobileMediaQuery.addEventListener('change', (e) => {
+  state.mapOpen = !e.matches;
+  const panel = document.getElementById('map-panel') as HTMLDetailsElement | null;
+  if (panel) panel.open = state.mapOpen;
+  syncHeaderHeight();
 });
 
 render();

@@ -8,6 +8,10 @@ export const SCALE_RANK: Record<EntryScale, number> = {
   product: 3,
 };
 
+export const ORDERED_SCALES: readonly EntryScale[] = (Object.keys(SCALE_RANK) as EntryScale[]).sort(
+  (a, b) => SCALE_RANK[a] - SCALE_RANK[b]
+);
+
 export interface AppState {
   shellTheme: 'light' | 'dark';
   activeScale: 'all' | EntryScale;
@@ -27,6 +31,8 @@ export interface AppState {
   stageAppearance: 'light' | 'dark';
   specOpen: boolean;
   playingCardSlug: string | null;
+  /** Entry currently played by pointer/focus loupe; null when idle or toggled via explicit ▶ button. */
+  loupeSlug: string | null;
   stageMotion: boolean;
 }
 
@@ -81,6 +87,7 @@ export function openLiveStageState(
   state.stageAppearance = entry.defaultAppearance;
   state.viewport = 'desktop';
   state.playingCardSlug = null;
+  state.loupeSlug = null;
   state.stageMotion = !ctx.prefersReducedMotion;
   state.specOpen = !ctx.isMobile;
   return true;
@@ -93,8 +100,44 @@ export function closeLiveStageState(state: AppState): void {
 export function openCompareState(state: AppState): boolean {
   if (state.pinnedSlugs.length < 2) return false;
   state.playingCardSlug = null;
+  state.loupeSlug = null;
   state.compareOpen = true;
   return true;
+}
+
+export function setLoupeState(state: AppState, slug: string): boolean {
+  if (state.playingCardSlug === slug) return false;
+  state.playingCardSlug = slug;
+  state.loupeSlug = slug;
+  return true;
+}
+
+export function clearLoupeState(state: AppState, slug: string): boolean {
+  if (state.loupeSlug !== slug || state.playingCardSlug !== slug) return false;
+  state.playingCardSlug = null;
+  state.loupeSlug = null;
+  return true;
+}
+
+export function toggleCardMotionState(state: AppState, slug: string): void {
+  state.playingCardSlug = state.playingCardSlug === slug ? null : slug;
+  state.loupeSlug = null;
+}
+
+export function toggleDirectionMapFilter(
+  state: AppState,
+  filter: { scale?: EntryScale; series?: string }
+): void {
+  const { scale, series } = filter;
+  if (scale && series !== undefined) {
+    const same = state.activeScale === scale && state.activeSeries === series;
+    state.activeScale = same ? 'all' : scale;
+    state.activeSeries = same ? 'all' : series;
+  } else if (scale) {
+    state.activeScale = state.activeScale === scale ? 'all' : scale;
+  } else if (series !== undefined) {
+    state.activeSeries = state.activeSeries === series ? 'all' : series;
+  }
 }
 
 export function handleCardVisibilityChange(
@@ -107,6 +150,7 @@ export function handleCardVisibilityChange(
   }
   if (state.playingCardSlug === slug) {
     state.playingCardSlug = null;
+    if (state.loupeSlug === slug) state.loupeSlug = null;
     return { clearedActiveCard: true, shouldPlay: false };
   }
   return { clearedActiveCard: false, shouldPlay: false };
@@ -223,8 +267,7 @@ export function groupEntries(entries: ShowcaseEntry[], groupBy: GroupBy): EntryG
     return groups;
   }
 
-  return (Object.keys(SCALE_RANK) as EntryScale[])
-    .sort((a, b) => SCALE_RANK[a] - SCALE_RANK[b])
+  return ORDERED_SCALES
     .map((scale) => {
       const runs = bucketBySeries(entries.filter((e) => e.scale === scale)).map((run) => ({
         series: run.series,
@@ -267,7 +310,7 @@ export interface DirectionMap {
 
 /** Series × scale matrix for the rail: what the showcase holds, and where it is empty. */
 export function buildDirectionMap(entries: ShowcaseEntry[]): DirectionMap {
-  const scales = (Object.keys(SCALE_RANK) as EntryScale[]).sort((a, b) => SCALE_RANK[a] - SCALE_RANK[b]);
+  const scales = [...ORDERED_SCALES];
   const rows = bucketBySeries(entries).map((run) => ({
     series: run.series,
     total: run.entries.length,
