@@ -135,6 +135,32 @@ for (const slug of dirs) {
       fail(slug, 'Animated entry (@keyframes) must respect prefers-reduced-motion');
     }
   }
+
+  // 4. Disallow transition: all in entry styles
+  if (/\btransition\s*:\s*all\b/i.test(html)) {
+    fail(slug, 'Avoid "transition: all"; transition explicit properties only');
+  }
+}
+
+// 5. Check showcase shell styles & UI strings against mechanical rules
+const shellCssPath = path.join(showcaseRoot, 'src', 'styles.css');
+if (fs.existsSync(shellCssPath)) {
+  const shellCss = fs.readFileSync(shellCssPath, 'utf-8');
+  if (/\btransition\s*:\s*all\b/i.test(shellCss)) {
+    fail('src/styles.css', 'Avoid "transition: all"; transition explicit properties only');
+  }
+}
+
+const shellMainPath = path.join(showcaseRoot, 'src', 'main.ts');
+if (fs.existsSync(shellMainPath)) {
+  const shellMain = fs.readFileSync(shellMainPath, 'utf-8');
+  // Avoid terms from showcase/GLOSSARY.md that must not appear in user-facing Korean UI copy
+  const bannedUiTerms = ['갤러리 앱', '포트폴리오 사이트', '이 카드만', '상세 페이지', '모달 뷰', '샌드박스 창'];
+  for (const term of bannedUiTerms) {
+    if (shellMain.includes(term)) {
+      fail('src/main.ts', `UI copy uses GLOSSARY.md avoided term "${term}"`);
+    }
+  }
 }
 
 if (errors.length > 0) {

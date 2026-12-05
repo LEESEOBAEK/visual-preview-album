@@ -1,5 +1,17 @@
 import { entries } from 'virtual:entries-manifest';
-import type { EntryScale, EntryToken, GridDensity, ShowcaseEntry, SortOption, ViewportPreset } from './types';
+import type { EntryScale, EntryToken, ShowcaseEntry, SortOption, ViewportPreset } from './types';
+import {
+  MAX_PINS,
+  buildIframeUrl,
+  closeLiveStageState,
+  filterAndSortEntries,
+  getThemeSyncBadge,
+  handleCardVisibilityChange,
+  openCompareState,
+  openLiveStageState,
+  togglePinState,
+  type AppState,
+} from './state';
 
 const SCALE_LABELS: Record<'all' | EntryScale, string> = {
   all: '전체',
@@ -14,32 +26,6 @@ const SCALE_HINTS: Record<'all' | EntryScale, string> = {
   section: '섹션(Section): 랜딩 히어로, 벤토 그리드 등 단일 화면 블록의 레이아웃과 인터랙션을 검증합니다.',
   product: '제품(Product): 사이드바 · 메인 보드 · 인스펙터 등 앱 전체 골격과 작업 흐름을 검증합니다.',
 };
-
-const SCALE_RANK: Record<EntryScale, number> = {
-  theme: 1,
-  section: 2,
-  product: 3,
-};
-
-const MAX_PINS = 3;
-
-interface AppState {
-  shellTheme: 'light' | 'dark';
-  activeScale: 'all' | EntryScale;
-  activeTags: Set<string>;
-  searchQuery: string;
-  sortBy: SortOption;
-  onlyPinned: boolean;
-  gridCols: GridDensity;
-  pinnedSlugs: string[];
-  selectedSlug: string | null;
-  compareOpen: boolean;
-  viewport: ViewportPreset;
-  stageAppearance: 'light' | 'dark';
-  specOpen: boolean;
-  playingCardSlug: string | null;
-  stageMotion: boolean;
-}
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -120,43 +106,7 @@ function getAllTags(): string[] {
 }
 
 function getFilteredEntries(): ShowcaseEntry[] {
-  const q = state.searchQuery.trim().toLowerCase();
-  return entries
-    .filter((entry) => {
-      if (state.activeScale !== 'all' && entry.scale !== state.activeScale) return false;
-      if (state.onlyPinned && !state.pinnedSlugs.includes(entry.slug)) return false;
-      if (state.activeTags.size > 0) {
-        for (const tag of state.activeTags) {
-          if (!entry.tags.includes(tag)) return false;
-        }
-      }
-      if (q) {
-        const hay = `${entry.title} ${entry.subtitle} ${entry.tags.join(' ')} ${entry.slug}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    })
-    .sort((a: ShowcaseEntry, b: ShowcaseEntry) => {
-      if (state.sortBy === 'title') return a.title.localeCompare(b.title);
-      if (state.sortBy === 'scale') {
-        const diff = SCALE_RANK[a.scale] - SCALE_RANK[b.scale];
-        return diff !== 0 ? diff : a.title.localeCompare(b.title);
-      }
-      const dateDiff = (b.updatedAt || '').localeCompare(a.updatedAt || '');
-      return dateDiff !== 0 ? dateDiff : a.title.localeCompare(b.title);
-    });
-}
-
-function buildIframeUrl(
-  entry: ShowcaseEntry,
-  appearance: 'light' | 'dark',
-  previewMode: 'thumb' | 'stage' = 'stage',
-  motionPlaying = true
-): string {
-  if (!entry.previewUrl) return 'about:blank';
-  if (entry.sourceType === 'external') return entry.previewUrl;
-  const sep = entry.previewUrl.includes('?') ? '&' : '?';
-  return `${entry.previewUrl}${sep}theme=${appearance}&preview=${previewMode}&motion=${motionPlaying ? 'play' : 'pause'}`;
+  return filterAndSortEntries(entries, state);
 }
 
 function showToast(message: string) {
@@ -212,39 +162,29 @@ function escapeHtml(value: string): string {
 }
 
 function openLiveStage(slug: string) {
-  const entry = entries.find((e) => e.slug === slug);
-  if (!entry) return;
-  state.selectedSlug = slug;
-  state.compareOpen = false;
-  state.stageAppearance = entry.defaultAppearance;
-  state.viewport = 'desktop';
-  state.playingCardSlug = null;
-  state.stageMotion = !prefersReducedMotion;
-  state.specOpen = !isMobileViewport();
+  const opened = openLiveStageState(state, entries, slug, {
+    prefersReducedMotion,
+    isMobile: isMobileViewport(),
+  });
+  if (!opened) return;
   setHashSlug(slug);
   render();
 }
 
 function closeLiveStage() {
-  state.selectedSlug = null;
+  closeLiveStageState(state);
   setHashSlug(null);
   render();
 }
 
 function togglePin(slug: string) {
-  const idx = state.pinnedSlugs.indexOf(slug);
-  if (idx >= 0) {
-    state.pinnedSlugs.splice(idx, 1);
-    if (state.pinnedSlugs.length < 2 && state.compareOpen) {
-      state.compareOpen = false;
-    }
+  const result = togglePinState(state, slug, MAX_PINS);
+  if (result === 'removed') {
     showToast('후보 핀 해제됨');
+  } else if (result === 'limit') {
+    showToast(`후보는 최대 ${MAX_PINS}개까지 핀할 수 있습니다`);
+    return;
   } else {
-    if (state.pinnedSlugs.length >= MAX_PINS) {
-      showToast(`후보는 최대 ${MAX_PINS}개까지 핀할 수 있습니다`);
-      return;
-    }
-    state.pinnedSlugs.push(slug);
     showToast('후보 트레이에 추가됨');
   }
   render();
@@ -277,15 +217,14 @@ function attachPreviewScaling() {
         if (!slug || !iframe) continue;
         if (item.isIntersecting) {
           visiblePreviewSlugs.add(slug);
-          syncIframeMotion(iframe, isCardMotionPlaying(slug));
         } else {
           visiblePreviewSlugs.delete(slug);
-          if (state.playingCardSlug === slug) {
-            state.playingCardSlug = null;
-            syncAllCardMotionUI();
-          } else {
-            syncIframeMotion(iframe, false);
-          }
+        }
+        const vis = handleCardVisibilityChange(state, slug, item.isIntersecting);
+        if (vis.clearedActiveCard) {
+          syncAllCardMotionUI();
+        } else {
+          syncIframeMotion(iframe, vis.shouldPlay);
         }
       }
     },
@@ -717,13 +656,12 @@ function renderLiveStage(entry: ShowcaseEntry): string {
               : ''
           }
 
-          ${
-            entry.sourceType === 'external'
-              ? `<span class="external-lock-badge" title="외부 URL 엔트리는 postMessage 테마 동기화를 지원하지 않습니다">외부 URL · 테마 동기화 미지원</span>`
-              : !entry.supportsThemeSync
-                ? `<span class="external-lock-badge" title="이 엔트리는 테마 동기화를 지원하지 않습니다">테마 동기화 미지원</span>`
-                : ''
-          }
+          ${(() => {
+            const badge = getThemeSyncBadge(entry);
+            return badge
+              ? `<span class="external-lock-badge" title="${escapeHtml(badge.title)}">${escapeHtml(badge.label)}</span>`
+              : '';
+          })()}
         </div>
 
         <div class="stage-right">
@@ -931,9 +869,7 @@ function bindEvents(selected: ShowcaseEntry | null) {
   });
 
   document.getElementById('open-compare')?.addEventListener('click', () => {
-    if (state.pinnedSlugs.length < 2) return;
-    state.playingCardSlug = null;
-    state.compareOpen = true;
+    if (!openCompareState(state)) return;
     render();
   });
 
