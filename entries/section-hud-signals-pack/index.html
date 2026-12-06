@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" data-theme="dark" data-state="scanning">
+<html lang="ko" data-theme="dark" data-state="scanning" data-paused="true">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -379,7 +379,9 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
+      :root:not([data-paused='false']) *,
+      :root:not([data-paused='false']) *::before,
+      :root:not([data-paused='false']) *::after { animation: none !important; transition-duration: 0.01ms !important; }
     }
   </style>
 </head>
@@ -675,8 +677,7 @@
 
     function setMotionPlaying(playing) {
       motionPlaying = Boolean(playing);
-      if (motionPlaying) delete document.documentElement.dataset.paused;
-      else document.documentElement.dataset.paused = 'true';
+      document.documentElement.dataset.paused = String(!motionPlaying);
 
       clearInterval(packetTimer);
       packetTimer = 0;
@@ -685,7 +686,7 @@
         cycleTimer = 0;
         cycleBtn.setAttribute('aria-pressed', 'false');
       }
-      if (motionPlaying && !reducedMotion) {
+      if (motionPlaying) {
         packetTimer = setInterval(() => {
           tickStep = (tickStep + 1) % 24;
           renderPackets();

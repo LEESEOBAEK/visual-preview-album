@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" data-theme="dark">
+<html lang="ko" data-theme="dark" data-paused="true">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -351,10 +351,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .rot-cw,
-      .rot-ccw {
-        animation: none !important;
-      }
+      :root:not([data-paused='false']) :is(.rot-cw, .rot-ccw) { animation: none !important; }
     }
   </style>
 </head>
@@ -572,12 +569,11 @@
 
     function syncMotionState() {
       const shouldPauseCss = !motionPlaying || speedMultiplier === 0;
-      if (shouldPauseCss) document.documentElement.dataset.paused = 'true';
-      else delete document.documentElement.dataset.paused;
+      document.documentElement.dataset.paused = String(shouldPauseCss);
 
       clearInterval(ambientTimer);
       ambientTimer = 0;
-      if (motionPlaying && !reducedMotion) {
+      if (motionPlaying) {
         ambientTimer = setInterval(() => {
           if (sweepActive || speedMultiplier === 0) return;
           ambientPhase += 0.35;

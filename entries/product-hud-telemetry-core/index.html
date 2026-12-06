@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" data-theme="dark">
+<html lang="ko" data-theme="dark" data-paused="true">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -381,12 +381,13 @@
 
     [data-paused='true'] .c-cw,
     [data-paused='true'] .c-ccw,
-    [data-paused='true'] .c-sweep {
+    [data-paused='true'] .c-sweep,
+    [data-paused='true'] .pulse-active {
       animation-play-state: paused !important;
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .c-cw, .c-ccw, .c-sweep, .pulse-active { animation: none !important; }
+      :root:not([data-paused='false']) :is(.c-cw, .c-ccw, .c-sweep, .pulse-active) { animation: none !important; }
     }
   </style>
 </head>
@@ -719,8 +720,7 @@
 
     function setMotionPlaying(playing) {
       motionPlaying = Boolean(playing);
-      if (motionPlaying) delete document.documentElement.dataset.paused;
-      else document.documentElement.dataset.paused = 'true';
+      document.documentElement.dataset.paused = String(!motionPlaying);
 
       clearInterval(clockTimer);
       clearInterval(waveTimer);
@@ -729,16 +729,14 @@
 
       if (motionPlaying) {
         clockTimer = setInterval(updateClock, 1000);
-        if (!reducedMotion) {
-          waveTimer = setInterval(() => {
-            const active = SUBSYSTEMS.find((s) => s.id === selectedId);
-            if (!active) return;
-            const jitter = Math.round((Math.random() - 0.5) * 8);
-            active.wave.shift();
-            active.wave.push(Math.max(15, Math.min(95, active.base + jitter)));
-            renderAll();
-          }, 1200);
-        }
+        waveTimer = setInterval(() => {
+          const active = SUBSYSTEMS.find((s) => s.id === selectedId);
+          if (!active) return;
+          const jitter = Math.round((Math.random() - 0.5) * 8);
+          active.wave.shift();
+          active.wave.push(Math.max(15, Math.min(95, active.base + jitter)));
+          renderAll();
+        }, 1200);
       }
     }
 

@@ -3,7 +3,19 @@
   "subtitle": "위경도 지구 궤도 투영도 · 사인파 지상 궤적(Ground Track) · 위성 풋프린트와 텔레메트리 인스펙터가 연동되는 위성 추적 콘솔",
   "scale": "product",
   "series": "HUD",
-  "tags": ["hud", "product", "satellite", "orbit", "tracking", "dark"],
+  "category": "telemetry",
+  "subcategory": "radar-map",
+  "featured": false,
+  "order": 9,
+  "cover": "cover.png",
+  "tags": [
+    "hud",
+    "product",
+    "satellite",
+    "orbit",
+    "tracking",
+    "dark"
+  ],
   "defaultAppearance": "dark",
   "supportsThemeSync": true,
   "viewportWidth": 1280,
@@ -11,13 +23,41 @@
   "updatedAt": "2026-12-04",
   "notes": "Satellite Locator HUD를 LEO/MEO/GEO 위성 궤도 추적 콘솔로 재창작한 Product 스케일 엔트리입니다. 지구 위경도 그리드 위의 4개 위성 노드를 클릭하면 지상 궤적·커버리지 풋프린트·고도·경사각·다운링크 신호 강도가 즉시 전환됩니다.",
   "tokens": [
-    { "name": "--sat-bg", "value": "#070B11", "kind": "color" },
-    { "name": "--sat-map", "value": "#09101A", "kind": "color" },
-    { "name": "--sat-cyan", "value": "#38BDF8", "kind": "color" },
-    { "name": "--sat-teal", "value": "#2DD4BF", "kind": "color" },
-    { "name": "--sat-amber", "value": "#F59E0B", "kind": "color" },
-    { "name": "--sat-ok", "value": "#34D399", "kind": "color" },
-    { "name": "--sat-inspector", "value": "300px", "kind": "metric" }
+    {
+      "name": "--sat-bg",
+      "value": "#070B11",
+      "kind": "color"
+    },
+    {
+      "name": "--sat-map",
+      "value": "#09101A",
+      "kind": "color"
+    },
+    {
+      "name": "--sat-cyan",
+      "value": "#38BDF8",
+      "kind": "color"
+    },
+    {
+      "name": "--sat-teal",
+      "value": "#2DD4BF",
+      "kind": "color"
+    },
+    {
+      "name": "--sat-amber",
+      "value": "#F59E0B",
+      "kind": "color"
+    },
+    {
+      "name": "--sat-ok",
+      "value": "#34D399",
+      "kind": "color"
+    },
+    {
+      "name": "--sat-inspector",
+      "value": "300px",
+      "kind": "metric"
+    }
   ],
   "prompt": "다크 옵시디언(#070B11)과 라이트 블루프린트 테마 동기화를 지원하는 Satellite Orbital Locator 제품 화면을 구현해줘. 위경도 그리드와 대륙 윤곽, 사인파 궤도 지상 궤적(Ground Track) 위를 이동하는 4개 위성(LEO/MEO/GEO/POLAR)과 풋프린트 원, 우측 300px 텔레메트리 인스펙터(고도, 속도, 앙각, 다운링크 SNR, LOCK/HANDOFF 액션)를 구성해줘."
 }

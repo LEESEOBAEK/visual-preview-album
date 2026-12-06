@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" data-theme="dark">
+<html lang="ko" data-theme="dark" data-paused="true">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -413,7 +413,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .dot, .scan-line { animation: none !important; }
+      :root:not([data-paused='false']) :is(.dot, .scan-line) { animation: none !important; }
     }
   </style>
 </head>
@@ -660,12 +660,11 @@
 
     function setMotionPlaying(playing) {
       motionPlaying = Boolean(playing);
-      if (motionPlaying) delete document.documentElement.dataset.paused;
-      else document.documentElement.dataset.paused = 'true';
+      document.documentElement.dataset.paused = String(!motionPlaying);
 
       clearInterval(liveTimer);
       liveTimer = 0;
-      if (motionPlaying && !reducedMotion) {
+      if (motionPlaying) {
         liveTimer = setInterval(() => {
           tick += 1;
           renderFrame();

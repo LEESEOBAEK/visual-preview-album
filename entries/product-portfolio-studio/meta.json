@@ -1,0 +1,50 @@
+{
+  "title": "Mono Index Portfolio",
+  "subtitle": "스위스 타이포그래피 인덱스 리스트와 우측 케이스 프리뷰가 연동되는 스튜디오 포트폴리오 시안",
+  "scale": "product",
+  "series": "Mono Portfolio",
+  "category": "portfolio",
+  "subcategory": "index-grid",
+  "featured": true,
+  "order": 5,
+  "cover": "cover.png",
+  "tags": [
+    "portfolio",
+    "editorial",
+    "light",
+    "minimal"
+  ],
+  "defaultAppearance": "light",
+  "supportsThemeSync": true,
+  "viewportWidth": 1280,
+  "viewportHeight": 800,
+  "notes": "순백(#FFFFFF) 배경과 1px 인덱스 구분선, 클릭 즉시 전환되는 우측 케이스 프리뷰 카드로 작품 자체에 시선을 집중시키는 미니멀 포트폴리오 시안입니다.",
+  "tokens": [
+    {
+      "name": "--folio-bg",
+      "value": "#FFFFFF",
+      "kind": "color"
+    },
+    {
+      "name": "--folio-surface",
+      "value": "#F5F5F5",
+      "kind": "color"
+    },
+    {
+      "name": "--folio-ink",
+      "value": "#0A0A0A",
+      "kind": "color"
+    },
+    {
+      "name": "--folio-muted",
+      "value": "#737373",
+      "kind": "color"
+    },
+    {
+      "name": "--radius-preview",
+      "value": "16px",
+      "kind": "metric"
+    }
+  ],
+  "prompt": "순백(#FFFFFF) 배경에 스위스 타이포그래피 스타일의 좌측 프로젝트 인덱스 리스트(번호·제목·연도)와 우측 4:3 케이스 프리뷰 패널이 클릭 연동되는 Mono Index Portfolio 화면을 라이트·다크 테마 대응으로 구현해줘."
+}

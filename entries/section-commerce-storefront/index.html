@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atelier Nord Storefront — Commerce Section</title>
+  <style>
+    :root {
+      --bg: #faf9f7;
+      --surface: #ffffff;
+      --surface-alt: #f2f0ec;
+      --ink: #141413;
+      --muted: #6c6a65;
+      --border: rgba(20, 20, 19, 0.09);
+      --accent: #141413;
+      --accent-fg: #ffffff;
+      --badge: #c2410c;
+    }
+    [data-theme='dark'] {
+      --bg: #111110;
+      --surface: #191918;
+      --surface-alt: #232220;
+      --ink: #f5f4f0;
+      --muted: #9e9b93;
+      --border: rgba(255, 255, 255, 0.1);
+      --accent: #f5f4f0;
+      --accent-fg: #111110;
+      --badge: #fb923c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 32px 44px;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 28px;
+    }
+    .brand {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+    }
+    .tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 180ms ease, color 180ms ease;
+    }
+    .tab[aria-pressed='true'] {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+    .bag-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .hero {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 28px;
+    }
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: var(--badge);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 36px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+    }
+    .hero-sub {
+      margin: 0;
+      max-width: 340px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .card[hidden] { display: none; }
+    .shot {
+      aspect-ratio: 4 / 5;
+      background: var(--surface-alt);
+      position: relative;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .object-shape {
+      width: 68%;
+      aspect-ratio: 1;
+      border-radius: 18px;
+      box-shadow: 0 22px 36px -18px rgba(0, 0, 0, 0.25);
+    }
+    .tag {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+    .card-body {
+      padding: 14px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .name {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .price {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .material {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: -6px;
+    }
+    .add-btn {
+      width: 100%;
+      height: 34px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 180ms ease, color 180ms ease;
+    }
+    .add-btn:hover {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="nav">
+      <div class="brand">ATELIER NORD</div>
+      <div class="nav-tabs" role="group" aria-label="컬렉션 필터">
+        <button type="button" class="tab" data-cat="all" aria-pressed="true">전체</button>
+        <button type="button" class="tab" data-cat="lighting" aria-pressed="false">조명</button>
+        <button type="button" class="tab" data-cat="ceramic" aria-pressed="false">세라믹</button>
+        <button type="button" class="tab" data-cat="furniture" aria-pressed="false">오브제</button>
+      </div>
+      <button type="button" class="bag-btn" id="bag-btn">장바구니 (0)</button>
+    </header>
+
+    <section class="hero">
+      <div>
+        <div class="eyebrow">Autumn Edition · 04</div>
+        <h1>빛과 질감으로 채우는<br/>리빙 오브제 컬렉션</h1>
+      </div>
+      <p class="hero-sub">불필요한 장식을 덜어낸 웜 뉴트럴 서피스 위에서 제품 실루엣과 가격, 장바구니 동선을 가장 명쾌하게 전달하는 커머스 섹션 시안입니다.</p>
+    </section>
+
+    <section class="grid" aria-label="제품 목록">
+      <article class="card" data-cat="lighting">
+        <div class="shot">
+          <span class="tag">NEW</span>
+          <div class="object-shape" style="background:linear-gradient(145deg,#e7dfd4,#c9b79f);border-radius:999px;"></div>
+        </div>
+        <div class="card-body">
+          <div class="row"><span class="name">Luma Table Lamp</span><span class="price">₩240,000</span></div>
+          <div class="material">Brushed Brass · Opal Glass</div>
+          <button type="button" class="add-btn">장바구니 담기</button>
+        </div>
+      </article>
+      <article class="card" data-cat="ceramic">
+        <div class="shot">
+          <span class="tag">BEST</span>
+          <div class="object-shape" style="background:linear-gradient(145deg,#d6c3b3,#9e7b63);border-radius:28px 28px 12px 12px;"></div>
+        </div>
+        <div class="card-body">
+          <div class="row"><span class="name">Kiri Clay Carafe</span><span class="price">₩88,000</span></div>
+          <div class="material">Raw Stoneware · 900ml</div>
+          <button type="button" class="add-btn">장바구니 담기</button>
+        </div>
+      </article>
+      <article class="card" data-cat="furniture">
+        <div class="shot">
+          <div class="object-shape" style="background:linear-gradient(145deg,#2e2b27,#171614);border-radius:12px;"></div>
+        </div>
+        <div class="card-body">
+          <div class="row"><span class="name">Sora Oak Stool</span><span class="price">₩310,000</span></div>
+          <div class="material">Smoked Oak · Matte Oil</div>
+          <button type="button" class="add-btn">장바구니 담기</button>
+        </div>
+      </article>
+      <article class="card" data-cat="ceramic">
+        <div class="shot">
+          <span class="tag">LIMITED</span>
+          <div class="object-shape" style="background:linear-gradient(145deg,#cbd5e1,#64748b);border-radius:50% 50% 16px 16px;"></div>
+        </div>
+        <div class="card-body">
+          <div class="row"><span class="name">Mist Incense Tray</span><span class="price">₩64,000</span></div>
+          <div class="material">Cast Aluminum · Sandblasted</div>
+          <button type="button" class="add-btn">장바구니 담기</button>
+        </div>
+      </article>
+    </section>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const applyTheme = (t) => { document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light'; };
+    applyTheme(params.get('theme') || 'light');
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'vpa:set-theme') applyTheme(e.data.theme);
+    });
+
+    let bagCount = 0;
+    const bagBtn = document.getElementById('bag-btn');
+    document.querySelectorAll('.add-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        bagCount += 1;
+        bagBtn.textContent = `장바구니 (${bagCount})`;
+        btn.textContent = '담기 완료 ✓';
+        setTimeout(() => { btn.textContent = '장바구니 담기'; }, 1200);
+      });
+    });
+
+    document.querySelectorAll('.tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const cat = tab.dataset.cat;
+        document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-pressed', String(t === tab)));
+        document.querySelectorAll('.card').forEach((c) => {
+          c.hidden = cat !== 'all' && c.dataset.cat !== cat;
+        });
+      });
+    });
+  </script>
+</body>
+</html>

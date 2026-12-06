@@ -78,6 +78,27 @@ for (const slug of dirs) {
   if (!VALID_APPEARANCES.has(meta.defaultAppearance)) {
     fail(slug, `meta.json: "defaultAppearance" must be light|dark (got ${JSON.stringify(meta.defaultAppearance)})`);
   }
+  if (meta.sample !== undefined && typeof meta.sample !== 'boolean') {
+    fail(slug, 'meta.json: "sample" must be a boolean');
+  }
+  if (meta.category !== undefined && (typeof meta.category !== 'string' || !meta.category.trim())) {
+    fail(slug, 'meta.json: "category" must be a non-empty string');
+  }
+  if (meta.subcategory !== undefined && (typeof meta.subcategory !== 'string' || !meta.subcategory.trim())) {
+    fail(slug, 'meta.json: "subcategory" must be a non-empty string');
+  }
+  if (meta.featured !== undefined && typeof meta.featured !== 'boolean') {
+    fail(slug, 'meta.json: "featured" must be a boolean');
+  }
+  if (meta.order !== undefined && typeof meta.order !== 'number') {
+    fail(slug, 'meta.json: "order" must be a number');
+  }
+  if (typeof meta.cover === 'string' && meta.cover.trim() && !meta.cover.startsWith('http') && !meta.cover.startsWith('/')) {
+    const coverPath = path.join(dirPath, meta.cover.trim());
+    if (!fs.existsSync(coverPath)) {
+      fail(slug, `meta.json: "cover" file not found (${meta.cover})`);
+    }
+  }
   if (meta.viewportWidth !== undefined && (typeof meta.viewportWidth !== 'number' || meta.viewportWidth <= 0)) {
     fail(slug, 'meta.json: "viewportWidth" must be a positive number');
   }

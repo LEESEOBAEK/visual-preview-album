@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 4321 --host 127.0.0.1",
+    "covers": "node scripts/capture-covers.mjs",
     "test": "node --test tests/*.test.mjs",
     "check": "node scripts/validate-entries.mjs && tsc --noEmit && npm run test",
     "build": "npm run check && vite build",

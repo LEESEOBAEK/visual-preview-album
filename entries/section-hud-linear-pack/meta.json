@@ -3,7 +3,19 @@
   "subtitle": "세그먼트 부하 바 · 듀얼 스펙트럼 이퀄라이저 · 양방향 밸런스 미터 · 임계치 룰러 슬라이더가 실시간 연동되는 리니어 계측 섹션 팩",
   "scale": "section",
   "series": "HUD",
-  "tags": ["hud", "section", "linear", "telemetry", "equalizer", "dark"],
+  "category": "telemetry",
+  "subcategory": "gauges",
+  "featured": false,
+  "order": 13,
+  "cover": "cover.png",
+  "tags": [
+    "hud",
+    "section",
+    "linear",
+    "telemetry",
+    "equalizer",
+    "dark"
+  ],
   "defaultAppearance": "dark",
   "supportsThemeSync": true,
   "viewportWidth": 1280,
@@ -11,13 +23,41 @@
   "updatedAt": "2026-12-04",
   "notes": "HUD Linear 계측 요소를 프로 툴 텔레메트리 섹션 팩으로 재창작한 엔트리입니다. 상단 마스터 게인 슬라이더, 프로파일 프리셋(NOMINAL/SURGE/TRIM), PEAK HOLD 토글을 조작하면 4개 모듈(32세그먼트 부하 바, 16밴드 스펙트럼 애널라이저, 양방향 페이즈 밸런스 미터, 멀티채널 룰러 매트릭스)이 실시간으로 반응합니다.",
   "tokens": [
-    { "name": "--hud-bg", "value": "#070B11", "kind": "color" },
-    { "name": "--hud-surface", "value": "#0D141F", "kind": "color" },
-    { "name": "--hud-cyan", "value": "#38BDF8", "kind": "color" },
-    { "name": "--hud-teal", "value": "#2DD4BF", "kind": "color" },
-    { "name": "--hud-amber", "value": "#F59E0B", "kind": "color" },
-    { "name": "--hud-coral", "value": "#FB7185", "kind": "color" },
-    { "name": "--hud-mono", "value": "'JetBrains Mono', ui-monospace, monospace", "kind": "font" }
+    {
+      "name": "--hud-bg",
+      "value": "#070B11",
+      "kind": "color"
+    },
+    {
+      "name": "--hud-surface",
+      "value": "#0D141F",
+      "kind": "color"
+    },
+    {
+      "name": "--hud-cyan",
+      "value": "#38BDF8",
+      "kind": "color"
+    },
+    {
+      "name": "--hud-teal",
+      "value": "#2DD4BF",
+      "kind": "color"
+    },
+    {
+      "name": "--hud-amber",
+      "value": "#F59E0B",
+      "kind": "color"
+    },
+    {
+      "name": "--hud-coral",
+      "value": "#FB7185",
+      "kind": "color"
+    },
+    {
+      "name": "--hud-mono",
+      "value": "'JetBrains Mono', ui-monospace, monospace",
+      "kind": "font"
+    }
   ],
   "prompt": "다크 옵시디언(#070B11) 그리드 배경과 라이트 블루프린트 테마 동기화를 지원하는 HUD Linear Telemetry Pack 섹션을 구현해줘. 상단 마스터 게인(0-100%), 프리셋(NOMINAL/SURGE/TRIM), PEAK HOLD 토글에 연동되는 4개 리니어 계측 카드(32세그먼트 부하 바, 16밴드 스펙트럼 이퀄라이저, 양방향 밸런스 미터, 4채널 임계치 룰러 바)를 2x2 정밀 그리드로 구성해줘."
 }
