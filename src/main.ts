@@ -40,13 +40,13 @@ const initialEntry = initialSlug ? registeredEntries.find((e) => e.slug === init
 const state = createInitialState(initialEntry);
 let pendingStageOpen: AbortController | null = null;
 const requestedPageMotion = pageParams.get('motion');
-let pageMotionPreference: PageMotionPreference = 'system';
+let pageMotionPreference: PageMotionPreference = 'full';
 try {
   pageMotionPreference = parsePageMotionPreference(localStorage.getItem(pageMotionStorageKey));
 } catch {
-  // Use the system preference if storage is unavailable.
+  // Default to full motion if storage is unavailable.
 }
-if (requestedPageMotion === 'full' || requestedPageMotion === 'reduced') {
+if (requestedPageMotion === 'full' || requestedPageMotion === 'reduced' || requestedPageMotion === 'system') {
   pageMotionPreference = requestedPageMotion;
 }
 

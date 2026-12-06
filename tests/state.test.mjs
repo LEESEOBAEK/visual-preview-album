@@ -117,9 +117,10 @@ test('stage playback follows reduced motion until explicitly played or paused', 
   assert.equal(getStageMotionPlaying(state, false), true);
 });
 
-test('page motion selection overrides the system preference in either direction', () => {
-  assert.equal(parsePageMotionPreference(null), 'system');
-  assert.equal(parsePageMotionPreference('unknown'), 'system');
+test('page motion selection defaults to full and overrides the system preference in either direction', () => {
+  assert.equal(parsePageMotionPreference(null), 'full');
+  assert.equal(parsePageMotionPreference('unknown'), 'full');
+  assert.equal(parsePageMotionPreference('system'), 'system');
   assert.equal(usesReducedPageMotion('system', true), true);
   assert.equal(usesReducedPageMotion('system', false), false);
   assert.equal(usesReducedPageMotion(parsePageMotionPreference('full'), true), false);

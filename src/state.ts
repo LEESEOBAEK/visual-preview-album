@@ -3,7 +3,7 @@ import type { EntryScale, ShowcaseEntry, ViewportPreset } from './types';
 export type PageMotionPreference = 'system' | 'full' | 'reduced';
 
 export function parsePageMotionPreference(value: string | null): PageMotionPreference {
-  return value === 'full' || value === 'reduced' ? value : 'system';
+  return value === 'system' || value === 'reduced' ? value : 'full';
 }
 
 export function usesReducedPageMotion(preference: PageMotionPreference, systemReduced: boolean): boolean {

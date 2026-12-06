@@ -176,8 +176,8 @@ export function renderGalleryShell(entries: ShowcaseEntry[], state: AppState): s
             <span class="nav-search-kbd" aria-hidden="true">/</span>
           </div>` : ''}
           <select class="motion-select" id="page-motion" aria-label="페이지 모션">
-            <option value="system">시스템 모션</option>
             <option value="full">전체 모션</option>
+            <option value="system">시스템 모션</option>
             <option value="reduced">모션 줄이기</option>
           </select>
         </div>
